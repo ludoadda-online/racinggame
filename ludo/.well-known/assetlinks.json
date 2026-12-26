@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.ludoadda.aue",
+      "sha256_cert_fingerprints": [
+        "FB:38:19:41:BE:08:87:17:86:EB:D3:82:FB:4B:9E:8C:BD:8A:AF:4B:27:B0:67:8D:0D:CD:71:A7:4C:51:E8:A7"
+      ]
+    }
+  }
+]

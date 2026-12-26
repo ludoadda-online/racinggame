@@ -1,26 +1,26 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=95';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=95';
-import { Board, PAL } from './board.js?v=95';
-import { sfx, sound, setSound } from './sound.js?v=95';
-import { chooseMove } from './bot.js?v=95';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=95';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=95';
-import { music } from './music.js?v=95';
-import { VoiceHost, VoiceClient } from './voice.js?v=95';
-import { cloud } from './cloud.js?v=95';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=95';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=95';
-import * as FV from './funvoice.js?v=95';
-import { CONFIG } from './config.js?v=95';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=95';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=95';
-import { fillAbout } from './about.js?v=95';
-import { probe, Door } from './match.js?v=95';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=95';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=95';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=95';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=95';
+import * as R from './rules.js?v=96';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=96';
+import { Board, PAL } from './board.js?v=96';
+import { sfx, sound, setSound } from './sound.js?v=96';
+import { chooseMove } from './bot.js?v=96';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=96';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=96';
+import { music } from './music.js?v=96';
+import { VoiceHost, VoiceClient } from './voice.js?v=96';
+import { cloud } from './cloud.js?v=96';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=96';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=96';
+import * as FV from './funvoice.js?v=96';
+import { CONFIG } from './config.js?v=96';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=96';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=96';
+import { fillAbout } from './about.js?v=96';
+import { probe, Door } from './match.js?v=96';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=96';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=96';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=96';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=96';
 
 const $ = s => document.querySelector(s);
 // 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
@@ -1341,6 +1341,7 @@ class PeerClientNet {
     if (this.dead) return;
     if (this.peer.disconnected) { try { this.peer.reconnect(); } catch {} }
     const conn = this.peer.connect(PEER_PREFIX + this.code, { reliable: true, serialization: 'json' });
+    if (!conn) { this.retry(); return; }   // v96: the connection server isn't reached yet: try again shortly
     this.conn = conn;
     dbg('connecting…');
     const to = setTimeout(() => { if (!conn.open) { dbg('conn timeout'); this.fails = (this.fails || 0) + 1; if (this.fails >= 2) this.cb.onStatus('p2p'); try { conn.close(); } catch {} this.retry(); } }, 12000);
@@ -1365,7 +1366,10 @@ class PeerClientNet {
 }
 
 const WEB_URL = 'https://ludoadda.online/';   // v88: the game's own domain
-function roomUrl(code) { return (isNativeApp() ? WEB_URL : location.origin + location.pathname) + '?r=' + code; }
+// v96: shared links go to ludoadda.online/join/: the app opens straight into the room when it is installed,
+// otherwise the website joins at once (a copy of the game on another address keeps its own ?r= links)
+const onSite = () => isNativeApp() || /(^|\.)ludoadda\.online$/.test(location.hostname);
+function roomUrl(code) { return onSite() ? WEB_URL + 'join/?r=' + code : location.origin + location.pathname + '?r=' + code; }
 function setUrl(code) { history.replaceState(null, '', code ? '?r=' + code + (TAB ? '&tab=' + TAB : '') : location.pathname + (TAB ? '?tab=' + TAB : '')); }
 
 function startHost(mode, restore = null, code = null) {
@@ -2815,7 +2819,7 @@ const watchOn = () => cfgYes('watch_enabled');
 const watchChatOn = () => chatCfgOn() && cfgYes('watch_chat_enabled');
 const watchMuted = () => !!store.get('mute_watch');
 const watchAcct = () => !!(C.on() && cloud.ready && cloud.uid && !cloud.isGuest());
-function watchUrl(code) { return (isNativeApp() ? WEB_URL : location.origin + location.pathname) + '?w=' + code; }
+function watchUrl(code) { return onSite() ? WEB_URL + 'join/?w=' + code : location.origin + location.pathname + '?w=' + code; }
 // what the host shows its players also goes to the watchers, cleaned
 function hubFeed(m) {
   if (!HUB || !HUB.net) return;
@@ -3946,6 +3950,8 @@ async function cloudStart() {
   });
   // the Android app: Google's sign-in comes back as a link into the app
   nativeAuth.onLink(url => cloud.finishNativeAuth(url).catch(e => message(authErr(e))));
+  // v96: a room link opened while the app runs, or the link that started it
+  nativeAuth.onJoin(q => { if (routeReady) openLink(q); else setTimeout(() => openLink(q), 1500); });
   await cloud.start({ name: PROFILE.name, avatar: PROFILE.avatar, platform: isNativeApp() ? 'android' : 'web' });
   refreshTurn();
   bkashReturn().catch(() => {});   // v62
@@ -4260,28 +4266,7 @@ function boot() {
   wire();
   refreshResume();
   hideSplash();
-  const wcode = (new URLSearchParams(location.search).get('w') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-  if (wcode.length === 5) { appNav.onBack(appBack); routeReady = true; startWatch(wcode); return; }
-  const code = (new URLSearchParams(location.search).get('r') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-  if (code.length === 5) {
-    const h = store.get('host');
-    if (!TAB && h && h.code === code && Date.now() - h.t < 3 * 3600e3) { startHost(h.snap.mode, h.snap, code); return; }
-    $('#in-code').value = code;
-    if (store.get('name')) { startClient(code); return; }
-    show('online');
-    netbar('নাম লিখে "যোগ দাও" চাপো', true, 4000);
-    $('#in-name').focus();
-    // the name box is on the home screen; put a copy here
-    const card = $('#in-code').parentElement;
-    if (!card.querySelector('.name-copy')) {
-      const inp = document.createElement('input');
-      inp.className = 'name-copy'; inp.placeholder = 'তোমার নাম'; inp.maxLength = 16;
-      inp.oninput = () => { $('#in-name').value = inp.value; };
-      card.insertBefore(inp, $('#in-code'));
-      setTimeout(() => inp.focus(), 50);
-    }
-    return;
-  }
+  if (openLink(location.search)) return;
   show('home');
   appNav.onBack(appBack);
   routeReady = true;
@@ -4289,5 +4274,23 @@ function boot() {
   if (!PROFILE.name && curScreen === 'home') setTimeout(openProfile, 900);
 }
 
+// v96: a room or watch link (?r=CODE or ?w=CODE), from the address or from a link opened in the app:
+// joins straight away, with the player's name (or a default name they can change later)
+function linkCodes(q) {
+  const u = new URLSearchParams(q || ''), c = k => (u.get(k) || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  return { r: c('r'), w: c('w') };
+}
+function openLink(q) {
+  const { r: code, w: wcode } = linkCodes(q);
+  if (wcode.length === 5) { appNav.onBack(appBack); routeReady = true; startWatch(wcode); return true; }
+  if (code.length !== 5) return false;
+  appNav.onBack(appBack); routeReady = true;
+  if (S && S.code === code) return true;   // already in that room
+  const h = store.get('host');
+  if (!TAB && h && h.code === code && Date.now() - h.t < 3 * 3600e3) { startHost(h.snap.mode, h.snap, code); return true; }
+  $('#in-code').value = code;
+  startClient(code);
+  return true;
+}
 window.__ludo = { get S() { return S; }, get HUB() { return HUB; }, ui: { overlay, openShop, openProfile, openFriends, openNotes, openCloset, openPlayerCard, renderSettings, message, placeAds }, game, R, cloud, FUN, FV, audioState: () => { const c = audioCtx(); return c ? c.state : 'none'; } };
 boot();

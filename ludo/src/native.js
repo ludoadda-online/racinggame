@@ -2,7 +2,7 @@
 // with Google Play Billing, and push notifications. In a web browser every
 // function here quietly does nothing, so the web game never shows ads or a
 // purchase button.
-import { CONFIG } from './config.js?v=95';
+import { CONFIG } from './config.js?v=96';
 
 function plugin(name) {
   const C = globalThis.Capacitor;
@@ -318,6 +318,14 @@ export const nativeAuth = {
   async open(url) { const b = plugin('Browser'); if (!b) return false; try { await b.open({ url, presentationStyle: 'popover' }); return true; } catch { return false; } },
   close() { const b = plugin('Browser'); if (b) b.close().catch(() => {}); },
   onLink(cb) { const a = plugin('App'); if (a) a.addListener('appUrlOpen', e => { if (e && /^com\.ludoadda\.aue:\/\/auth/.test(e.url || '')) cb(e.url); }); },
+  // v96: a room or watch link (https://ludoadda.online/join/?r=CODE, or com.ludoadda.aue://join?r=CODE) opens the app:
+  // cb gets the link's query (?r=… or ?w=…), also for the link that started the app
+  onJoin(cb) {
+    const a = plugin('App'); if (!a) return;
+    const q = url => { const m = /^(?:https:\/\/(?:www\.)?ludoadda\.online\/join\/?|com\.ludoadda\.aue:\/\/join\/?)(\?[^#]*)/.exec(url || ''); return m ? m[1] : ''; };
+    a.addListener('appUrlOpen', e => { const s = q(e && e.url); if (s) cb(s); });
+    if (a.getLaunchUrl) a.getLaunchUrl().then(r => { const s = q(r && r.url); if (s) cb(s); }).catch(() => {});
+  },
 };
 
 // ---------------------------------------------------------------- v53: one-tap Google

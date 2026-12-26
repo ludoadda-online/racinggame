@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /join/
+
+Sitemap: https://ludoadda.online/sitemap.xml

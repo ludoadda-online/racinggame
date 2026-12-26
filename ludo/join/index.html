@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join my Ludo Adda room</title>
+<meta name="description" content="You're invited to a Ludo game. Tap to join the room in the Ludo Adda app, or play straight in your browser.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#160e3d">
+<meta property="og:site_name" content="Ludo Adda">
+<meta property="og:title" content="Join my Ludo Adda room">
+<meta property="og:description" content="You're invited to a Ludo game. Tap to join: it opens the app, or plays in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://ludoadda.online/icon-192.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { display: grid; place-items: center; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; background: radial-gradient(120% 80% at 50% 0%, #3b1d8f, #160e3d 70%); }
+  .card { width: min(360px, calc(100% - 32px)); text-align: center; padding: 28px 22px; border-radius: 26px; background: #ffffff12; border: 1px solid #ffffff24; box-shadow: 0 30px 70px #0008; }
+  .ic { font-size: 46px; }
+  h1 { margin: 6px 0 2px; font-size: 24px; color: #ffd04a; }
+  .code { display: inline-block; margin: 8px 0 14px; padding: 6px 16px; border-radius: 12px; background: #0006; font: 700 24px/1.3 ui-monospace, monospace; letter-spacing: 4px; }
+  p { margin: 0 0 16px; color: #ffffffcc; }
+  a.btn { display: block; margin: 10px 0 0; padding: 14px; border-radius: 16px; font-weight: 800; text-decoration: none; color: #2b1a05; background: linear-gradient(135deg, #ffd36b, #ff9f1c); }
+  a.alt { color: #fff; background: #ffffff1f; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="ic">🎲</div>
+  <h1>Ludo Adda</h1>
+  <div class="code" id="code">-----</div>
+  <p id="msg">Opening your game…</p>
+  <a class="btn hidden" id="app" href="#">Open in the app</a>
+  <a class="btn alt" id="web" href="../">Play in the browser</a>
+</main>
+<script>
+// v96: a room (?r=CODE) or watch (?w=CODE) link. On Android the app opens straight into the room when it is
+// installed (Android checks /.well-known/assetlinks.json; if not, the intent below opens it); otherwise, and on
+// other phones and computers, the game opens in the browser and joins at once.
+(function () {
+  var u = new URLSearchParams(location.search), clean = function (k) { return (u.get(k) || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); };
+  var r = clean('r'), w = clean('w'), key = r.length === 5 ? 'r' : w.length === 5 ? 'w' : '', code = key === 'r' ? r : w;
+  var web = new URL('../' + (key ? '?' + key + '=' + code : ''), location.href).href;
+  document.getElementById('web').href = web;
+  if (!key) { location.replace(web); return; }
+  document.getElementById('code').textContent = code;
+  document.getElementById('msg').textContent = key === 'r' ? 'You\'re invited to a Ludo game. Joining the room…' : 'Watching the game…';
+  var android = /Android/i.test(navigator.userAgent);
+  if (!android) { location.replace(web); return; }
+  var intent = 'intent://join?' + key + '=' + code + '#Intent;scheme=com.ludoadda.aue;package=com.ludoadda.aue;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
+  var a = document.getElementById('app'); a.href = intent; a.classList.remove('hidden');
+  var left = false;
+  document.addEventListener('visibilitychange', function () { if (document.hidden) left = true; });
+  location.href = intent;   // the app if it is installed, else the browser fallback (the game in the browser)
+  setTimeout(function () { if (!left && !document.hidden) location.replace(web); }, 1600);   // the browser didn't open the app: play here
+})();
+</script>
+<noscript><p style="text-align:center"><a href="../">Open Ludo Adda</a></p></noscript>
+</body>
+</html>

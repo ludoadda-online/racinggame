@@ -1,0 +1,36 @@
+# Ludo Adda
+
+> Ludo Adda is a free online multiplayer Ludo game that runs in any web browser at https://ludoadda.online, with an Android app. Players can play the classic board game with friends in a private room, get matched with other players online, play against computer opponents, or pass one phone around. Signing in is optional.
+
+## What players can do
+
+- Play 1 vs 1, 2 vs 2 (teams), or free-for-all with 3 or 4 players.
+- Free-for-all games with 3 or 4 players continue until every place (1st, 2nd, 3rd, last) is decided.
+- Create a private room and share a link or a 5-letter room code; the link opens the Android app if it is installed, otherwise the game joins in the browser.
+- Quick match with other players online.
+- Play against computer players (always marked "AI") at easy, normal or hard level, including offline.
+- Play with everyone on one phone (1 to 4 players, AI in any seat).
+- A faster "quick Ludo" variant, table chat with reporting, voice chat between players, friends list, a daily bonus, a daily challenge and levels.
+- Virtual coins for fun only: they can't be cashed out, sold or sent to other players.
+- Languages: Bangla, English, Hindi, Urdu and Arabic, with spoken lines in each.
+
+## Rules in short
+
+- A six (6) brings a token out; a six gives another roll, three sixes in a row lose the turn.
+- Landing exactly on an opponent's token sends it home and gives another roll.
+- Star squares and the coloured start squares are safe. Two tokens of one player on a square form a pair.
+- In 2 vs 2, opposite colours are one team and teammates can't capture each other.
+- Online, a player who doesn't move within 30 seconds gets an automatic move.
+
+## Accounts and privacy
+
+- Play as a guest without signing in, or sign in with Google or a phone number to keep coins, level and friends on any phone.
+- From Google the game receives only the name, email address and profile picture; it never sees a password.
+- Players can delete their account and data from their profile at any time.
+
+## Links
+
+- Play: https://ludoadda.online/
+- Privacy Policy: https://ludoadda.online/privacy.html
+- Terms of Service: https://ludoadda.online/terms.html
+- Delete your account: https://ludoadda.online/delete-account.html

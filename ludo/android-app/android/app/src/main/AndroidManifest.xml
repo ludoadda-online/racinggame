@@ -32,6 +32,21 @@
                 <data android:scheme="com.ludoadda.aue" android:host="auth" />
             </intent-filter>
 
+            <!-- v96: a room link opens the app straight into the room: https://ludoadda.online/join/?r=CODE
+                 (checked against https://ludoadda.online/.well-known/assetlinks.json), and com.ludoadda.aue://join?r=CODE -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="ludoadda.online" android:pathPrefix="/join" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.ludoadda.aue" android:host="join" />
+            </intent-filter>
+
         </activity>
 
         <!-- v77: Google Play Games: the project id is built in from the GitHub variable LUDO_PGS_ID -->
