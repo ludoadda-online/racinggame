@@ -93,24 +93,26 @@ Deno.serve(async req => {
     const base = `${API}${encodeURIComponent(pkg)}/purchases/products/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(token)}`;
     const g = await fetch(base, { headers: { Authorization: `Bearer ${access}` } });
     const p = await g.json();
-    if (!g.ok) return json({ ok: false, reason: 'google', detail: p?.error?.message || g.status }, 400);
+    // v97: the reason shows in Supabase > Edge Functions > verify-purchase > Logs
+    if (!g.ok) { console.warn('google refused', g.status, productId, p?.error?.message); return json({ ok: false, reason: 'google', detail: p?.error?.message || g.status }, 400); }
 
     // 0 = paid, 1 = cancelled, 2 = pending
     if (p.purchaseState === 2) return json({ ok: false, reason: 'pending' });
-    if (p.purchaseState !== 0) return json({ ok: false, reason: 'not paid' });
+    if (p.purchaseState !== 0) { console.warn('not paid', productId, p.purchaseState); return json({ ok: false, reason: 'not paid' }); }
     // the app puts the player's id in the purchase; it must be this player
     if (p.obfuscatedExternalAccountId && p.obfuscatedExternalAccountId !== user.id) return json({ ok: false, reason: 'other account' }, 403);
 
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const order = p.orderId || ('token:' + token.slice(0, 120));
     const { data, error } = await admin.rpc('credit_purchase', { p_user: user.id, p_order: order, p_product: productId, p_token: token });
-    if (error) return json({ ok: false, reason: 'credit', detail: error.message }, 500);
+    if (error) { console.warn('credit failed', productId, error.message); return json({ ok: false, reason: 'credit', detail: error.message }, 500); }
 
     // consumed = Google knows the coins were given (0 = not yet)
     if (p.consumptionState === 0) {
       const c = await fetch(base + ':consume', { method: 'POST', headers: { Authorization: `Bearer ${access}` } });
       if (!c.ok) console.warn('consume failed', c.status, await c.text());
     }
+    console.log('credited', productId, data.duplicate ? 'already' : data.added);
     return json({ ok: true, added: data.duplicate ? 0 : data.added, coins: data.coins });
   } catch (e) {
     console.error(e);

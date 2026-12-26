@@ -1,26 +1,26 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=96';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=96';
-import { Board, PAL } from './board.js?v=96';
-import { sfx, sound, setSound } from './sound.js?v=96';
-import { chooseMove } from './bot.js?v=96';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=96';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=96';
-import { music } from './music.js?v=96';
-import { VoiceHost, VoiceClient } from './voice.js?v=96';
-import { cloud } from './cloud.js?v=96';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=96';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=96';
-import * as FV from './funvoice.js?v=96';
-import { CONFIG } from './config.js?v=96';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=96';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=96';
-import { fillAbout } from './about.js?v=96';
-import { probe, Door } from './match.js?v=96';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=96';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=96';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=96';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=96';
+import * as R from './rules.js?v=97';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=97';
+import { Board, PAL } from './board.js?v=97';
+import { sfx, sound, setSound } from './sound.js?v=97';
+import { chooseMove } from './bot.js?v=97';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=97';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=97';
+import { music } from './music.js?v=97';
+import { VoiceHost, VoiceClient } from './voice.js?v=97';
+import { cloud } from './cloud.js?v=97';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=97';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=97';
+import * as FV from './funvoice.js?v=97';
+import { CONFIG } from './config.js?v=97';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=97';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=97';
+import { fillAbout } from './about.js?v=97';
+import { probe, Door } from './match.js?v=97';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=97';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=97';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=97';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=97';
 
 const $ = s => document.querySelector(s);
 // 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
@@ -3323,13 +3323,20 @@ async function watchAd() {
   } catch (e) { message(cloudErr(e)); }
   finally { shopBusy = false; if (b) b.disabled = false; playMusic(); }
 }
+let buyWhy = '';   // v97: why the last check failed, shown with the "couldn't confirm" message
 async function verifyPurchases(list) {
   let added = 0;
+  buyWhy = '';
   for (const p of list) {
     if (p.state !== undefined && p.state !== 1) continue;   // 1 = paid; pending payments wait
     try {
       const { data, error } = await cloud.sb.functions.invoke('verify-purchase', { body: { productId: p.productId, token: p.token } });
-      if (error) throw error;
+      if (error) {
+        let d = null; try { d = error.context && typeof error.context.json === 'function' ? await error.context.json() : null; } catch {}
+        buyWhy = String((d && (d.detail || d.reason)) || error.message || '').slice(0, 140);
+        throw error;
+      }
+      if (data && !data.ok) buyWhy = String(data.detail || data.reason || '').slice(0, 140);
       if (data && data.ok) { added += data.added || 0; billing.consume(p.token); }
       if (data && typeof data.coins === 'number') cloud.setCoins(data.coins);
     } catch (e) { console.warn('verify', e); }
@@ -3346,7 +3353,7 @@ async function buyCoins(pid, btn) {
     const added = await verifyPurchases((r && r.purchases) || []);
     if (added) { sfx.coin(); confetti(); message(`+${bn(added)} কয়েন যোগ হয়েছে। ধন্যবাদ!`); }
     else if (pending.length) message('পেমেন্ট এখনো শেষ হয়নি। শেষ হলে কয়েন নিজেই যোগ হবে।');
-    else message('কেনা নিশ্চিত করা যায়নি। টাকা কাটা গেলে অ্যাপটা আবার খুললে কয়েন যোগ হবে।');
+    else message('কেনা নিশ্চিত করা যায়নি। টাকা কাটা গেলে অ্যাপটা আবার খুললে কয়েন যোগ হবে।' + (buyWhy ? '\n(' + buyWhy + ')' : ''));
   } catch (e) { message('কেনা গেল না। আবার চেষ্টা করো।'); }
   finally { shopBusy = false; btn.disabled = false; }
 }
