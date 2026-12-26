@@ -100,6 +100,9 @@ Cloudflare-এ প্রতি মাসে প্রথম ১,০০০ GB ফ
    অনুমতি দাও "View financial data" আর "Manage orders and subscriptions"। (চালু হতে কয়েক ঘণ্টা লাগতে পারে।)
 5. সেই JSON ধাপ ৩-এর মতো `PLAY_SERVICE_ACCOUNT_JSON` হিসেবে বসাও।
 6. পরীক্ষা: Play Console > **Setup > License testing**-এ নিজের Gmail দাও; তাহলে টাকা ছাড়াই কেনা পরীক্ষা করা যায়।
+7. কমান্ড লাইন ছাড়া `verify-purchase` চালু করতে (v97): Supabase > **Edge Functions** > **Deploy a new function** > **Via Editor**,
+   নাম দাও `verify-purchase`, `supabase/functions/verify-purchase/index.ts` ফাইলের পুরো লেখা পেস্ট করে **Deploy** চাপো।
+   তারপর **Edge Functions > Secrets**-এ নাম `PLAY_SERVICE_ACCOUNT_JSON`, মান হিসেবে ধাপ ৩-এর JSON ফাইলের পুরো লেখা।
 
 কেনার পর অ্যাপ টোকেন সার্ভারে পাঠায়, সার্ভার Google-কে জিজ্ঞেস করে, টাকা সত্যিই এলে আর ঐ খেলোয়াড়েরই হলে একবারই কয়েন যোগ করে।
 একই কেনা দুবার পাঠালেও কয়েন একবারই যোগ হয়। অ্যাপ বন্ধ হয়ে গেলেও পরের বার খুললে বাকি কেনা নিজেই শেষ হয়।
