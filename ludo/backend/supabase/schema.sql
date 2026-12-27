@@ -1309,9 +1309,9 @@ end $$;
 -- turned into coins: it only changes how things look. The game itself is the same for everyone.
 create table if not exists public.cosmetics (
   id text primary key check (id ~ '^[a-z0-9_]{2,24}$'),
-  kind text not null check (kind in ('dice', 'token', 'frame', 'throws')),
+  kind text not null check (kind in ('dice', 'token', 'frame', 'throws', 'board')),
   name text not null,
-  price int not null check (price between 10 and 100000),
+  price int not null check (price between 0 and 100000),
   active boolean not null default true,
   sort int not null default 0
 );
@@ -1334,7 +1334,11 @@ insert into public.cosmetics (id, kind, name, price, sort) values
   ('fr_flower', 'frame', 'ফুলের মালা', 300, 24),
   ('fr_rainbow', 'frame', 'রংধনু ফ্রেম', 400, 25),
   ('fr_royal', 'frame', 'রাজকীয় ফ্রেম', 600, 26),
-  ('pack_fest', 'throws', 'উৎসবের প্যাক', 600, 31)
+  ('pack_fest', 'throws', 'উৎসবের প্যাক', 600, 31),
+  ('board_royal', 'board', 'রয়েল উড 3D', 600, 41),
+  ('board_marble', 'board', 'মার্বেল ও গোল্ড', 700, 42),
+  ('board_neon', 'board', 'নিয়ন সাইবার', 800, 43),
+  ('board_emerald', 'board', 'পান্না রাজপ্রাসাদ', 900, 44)
 on conflict (id) do nothing;
 
 create table if not exists public.inventory (
@@ -1413,7 +1417,11 @@ begin
     return jsonb_build_object('ok', false, 'reason', 'owned');
   end if;
   if p.coins < c.price then return jsonb_build_object('ok', false, 'reason', 'coins', 'need', c.price - p.coins); end if;
-  bal := public.add_coins(p.id, -c.price, case when p_friend is null then 'item' else 'gift_item' end, c.id);
+  if c.price > 0 then
+    bal := public.add_coins(p.id, -c.price, case when p_friend is null then 'item' else 'gift_item' end, c.id);
+  else
+    bal := p.coins;
+  end if;
   insert into public.inventory (user_id, item, from_user, price) values (owner, c.id, case when p_friend is not null then p.id end, c.price);
   if p_friend is not null then
     insert into public.notifications (user_id, from_user, kind, title, body, data)
@@ -1426,7 +1434,7 @@ end $$;
 -- put on (or take off, p_item null) one thing of a kind; only what the player has
 create or replace function public.equip_cosmetic(p_kind text, p_item text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare p public.profiles; k text := case when p_kind in ('dice', 'token', 'frame') then p_kind end;
+declare p public.profiles; k text := case when p_kind in ('dice', 'token', 'frame', 'board') then p_kind end;
 begin
   p := public.me_checked();
   if k is null then return jsonb_build_object('ok', false, 'reason', 'bad_kind'); end if;
@@ -1479,15 +1487,16 @@ begin
     'coins_spent', (select coalesce(-sum(delta), 0) from public.coin_tx where reason in ('item', 'gift_item')));
 end $$;
 
-create or replace function public.admin_set_cosmetic(p_id text, p_price int, p_active boolean) returns jsonb
+create or replace function public.admin_set_cosmetic(p_id text, p_price int, p_active boolean, p_name text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare c public.cosmetics;
+        nm text := nullif(btrim(left(coalesce(p_name, ''), 40)), '');
 begin
   perform public.admin_check();
-  if p_price is null or p_price < 10 or p_price > 100000 then return jsonb_build_object('ok', false, 'reason', 'bad_price'); end if;
-  update public.cosmetics set price = p_price, active = coalesce(p_active, active) where id = p_id returning * into c;
+  if p_price is null or p_price < 0 or p_price > 100000 then return jsonb_build_object('ok', false, 'reason', 'bad_price'); end if;
+  update public.cosmetics set price = p_price, active = coalesce(p_active, active), name = coalesce(nm, name) where id = p_id returning * into c;
   if c.id is null then return jsonb_build_object('ok', false, 'reason', 'no_item'); end if;
-  perform public.admin_note('cosmetic', null, jsonb_build_object('id', c.id, 'price', c.price, 'active', c.active));
+  perform public.admin_note('cosmetic', null, jsonb_build_object('id', c.id, 'price', c.price, 'active', c.active, 'name', c.name));
   return jsonb_build_object('ok', true);
 end $$;
 

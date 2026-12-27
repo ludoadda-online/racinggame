@@ -1,26 +1,26 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=98';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=98';
-import { Board, PAL } from './board.js?v=98';
-import { sfx, sound, setSound } from './sound.js?v=98';
-import { chooseMove } from './bot.js?v=98';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=98';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=98';
-import { music } from './music.js?v=98';
-import { VoiceHost, VoiceClient } from './voice.js?v=98';
-import { cloud } from './cloud.js?v=98';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=98';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=98';
-import * as FV from './funvoice.js?v=98';
-import { CONFIG } from './config.js?v=98';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=98';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=98';
-import { fillAbout } from './about.js?v=98';
-import { probe, Door } from './match.js?v=98';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=98';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=98';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=98';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=98';
+import * as R from './rules.js?v=99';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=99';
+import { Board, PAL } from './board.js?v=99';
+import { sfx, sound, setSound } from './sound.js?v=99';
+import { chooseMove } from './bot.js?v=99';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=99';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=99';
+import { music } from './music.js?v=99';
+import { VoiceHost, VoiceClient } from './voice.js?v=99';
+import { cloud } from './cloud.js?v=99';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=99';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=99';
+import * as FV from './funvoice.js?v=99';
+import { CONFIG } from './config.js?v=99';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=99';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=99';
+import { fillAbout } from './about.js?v=99';
+import { probe, Door } from './match.js?v=99';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=99';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=99';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=99';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=99';
 
 const $ = s => document.querySelector(s);
 // 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
@@ -482,6 +482,7 @@ const game = {
     const mine = mySeats();
     const myColor = mine.length ? state.colors[mine[0]] : 'red';
     this.board.setRotation((3 - { red: 0, green: 1, yellow: 2, blue: 3 }[myColor] + 4) % 4);
+    this.board.setTheme(C.on() ? (myEquip().board || '') : '');
     this.board.reset(state);
     this.board.setHints([]);
     const bw = $('.board-wrap');
@@ -2484,8 +2485,8 @@ const GIFT_NOTES = ['শুভ কামনা!', 'তুমি সেরা!', 
 const czOn = () => C.on() && cloud.cfg('cosmetics_enabled', true) !== false && cloud.cfg('cosmetics_enabled', true) !== 'false';
 function myEquip() { return PROFILE.equip && typeof PROFILE.equip === 'object' ? PROFILE.equip : {}; }
 function owns(id) { return Array.isArray(PROFILE.inv) && PROFILE.inv.includes(id); }
-function mySk() { if (!C.on()) return null; const e = myEquip(); return cleanSkins({ d: e.dice, t: e.token, f: e.frame }); }
-const KIND_OF = id => id.startsWith('dice_') ? 'dice' : id.startsWith('tok_') ? 'token' : id.startsWith('fr_') ? 'frame' : 'throws';
+function mySk() { if (!C.on()) return null; const e = myEquip(); return cleanSkins({ d: e.dice, t: e.token, f: e.frame, b: e.board }); }
+const KIND_OF = id => id.startsWith('dice_') ? 'dice' : id.startsWith('tok_') ? 'token' : id.startsWith('board_') ? 'board' : id.startsWith('fr_') ? 'frame' : 'throws';
 
 async function openCloset(opt = {}) {
   if (!czOn()) { message(C.on() ? 'সাজঘর এখন বন্ধ আছে।' : 'সাজঘর ব্যবহার করতে অনলাইন একাউন্টে ঢোকো।'); return; }
@@ -2528,8 +2529,8 @@ function renderCloset() {
   const eq = myEquip(), theirs = f ? L.friend || [] : [];
   grid.innerHTML = items.map(x => {
     const mine = owns(x.id), has = f ? theirs.includes(x.id) : mine, on = !f && eq[x.kind] === x.id;
-    const tag = f ? (has ? '<em class="have">বন্ধুর আছে</em>' : `<em class="price"><span class="coin"></span>${bn(x.price)}</em>`)
-      : on ? '<em class="worn">✓ লাগানো</em>' : has ? `<em class="own">${x.kind === 'throws' ? '✓ তোমার' : 'লাগাও'}</em>` : `<em class="price"><span class="coin"></span>${bn(x.price)}</em>`;
+    const tag = f ? (has ? '<em class="have">বন্ধুর আছে</em>' : `<em class="price">${x.price > 0 ? `<span class="coin"></span>${bn(x.price)}` : 'ফ্রি'}</em>`)
+      : on ? '<em class="worn">✓ লাগানো</em>' : has ? `<em class="own">${x.kind === 'throws' ? '✓ তোমার' : 'লাগাও'}</em>` : `<em class="price">${x.price > 0 ? `<span class="coin"></span>${bn(x.price)}` : 'ফ্রি'}</em>`;
     return `<button class="cz-it${has ? ' has' : ''}${on ? ' on' : ''}${CZ.pick === x.id ? ' sel' : ''}" data-id="${esc(x.id)}" ${f && has ? 'disabled' : ''}>
       <span class="cz-pv">${preview(x.id, PROFILE.avatar)}</span><b>${esc(x.name)}</b>${tag}</button>`;
   }).join('') || '<p class="cz-empty">এখানে এখন কিছু নেই।</p>';
@@ -2545,7 +2546,11 @@ async function czTap(id) {
     const off = myEquip()[x.kind] === id;
     try {
       const r = await cloud.equip(x.kind, off ? null : id);
-      if (r && r.ok) { cloud.setLooks(null, r.equip); toast(off ? 'খুলে রাখা হলো' : '✓ লাগানো হলো'); }
+      if (r && r.ok) {
+        cloud.setLooks(null, r.equip);
+        if (x.kind === 'board' && game.board) game.board.setTheme(off ? '' : id);
+        toast(off ? 'খুলে রাখা হলো' : '✓ লাগানো হলো');
+      }
     } catch (e) { message(cloudErr(e)); }
     renderCloset();
     return;
@@ -2587,7 +2592,13 @@ async function czBuy(x) {
         netbar(`🎁 ${f.name || 'বন্ধু'}-কে ${x.name} পাঠানো হয়েছে`, true, 3500);
       } else {
         cloud.setLooks([...(PROFILE.inv || []), x.id], null);
-        if (x.kind !== 'throws') { const e = await cloud.equip(x.kind, x.id).catch(() => null); if (e && e.ok) cloud.setLooks(null, e.equip); }
+        if (x.kind !== 'throws') {
+          const e = await cloud.equip(x.kind, x.id).catch(() => null);
+          if (e && e.ok) {
+            cloud.setLooks(null, e.equip);
+            if (x.kind === 'board' && game.board) game.board.setTheme(x.id);
+          }
+        }
         toast(x.kind === 'throws' ? '✓ প্যাক তোমার! খেলায় ছুড়ে দেখো' : '✓ কেনা হলো, লাগানো হয়েছে');
       }
       CZ.pick = null;

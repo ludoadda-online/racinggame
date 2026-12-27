@@ -2,10 +2,10 @@
 // in Supabase (Authentication > Users), and works only for accounts listed in
 // the admins table. The database itself checks every change (row level
 // security), so this page can be public without risk.
-import { CONFIG, cloudConfigured } from '../src/config.js?v=98';
-import { Board, PAL } from '../src/board.js?v=98';
-import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=98';
-import { startLang, loc, tr } from './i18n.js?v=98';
+import { CONFIG, cloudConfigured } from '../src/config.js?v=99';
+import { Board, PAL } from '../src/board.js?v=99';
+import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=99';
+import { startLang, loc, tr } from './i18n.js?v=99';
 // v55: English by default, Bangla by the switch in the top bar
 await startLang();
 
@@ -156,7 +156,7 @@ function countUp(el, to, fmt = num) {
 async function boot() {
   if (!cloudConfigured()) { $('#setup').classList.remove('hidden'); $$('#login-form input, #btn-login').forEach(e => { e.disabled = true; }); return; }
   $('#btn-login').disabled = true;
-  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../vendor/supabase.min.js?v=98'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../vendor/supabase.min.js?v=99'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
   sb = globalThis.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { storageKey: 'ludo-admin', persistSession: true, autoRefreshToken: true } });
   const { data: { session } } = await sb.auth.getSession();
   $('#btn-login').disabled = false;
@@ -1184,22 +1184,25 @@ async function loadEmptyGuests() {
   } catch (e) { n.textContent = /admin_empty_guests|function/i.test(String(e.message)) ? 'schema.sql আবার চালাও' : '—'; }
 }
 
-// v42: the dress-up room: each item's price, on or off, and how many were bought or given
-const CZ_KIND = { dice: '🎲 ছক্কা', token: '♟️ ঘুটি', frame: '🖼️ ফ্রেম', throws: '🎉 প্যাক' };
+// v42: the dress-up room: each item's price, name, on or off, and how many were bought or given
+const CZ_KIND = { dice: '🎲 ছক্কা', token: '♟️ ঘুটি', board: '🎨 বোর্ড', frame: '🖼️ ফ্রেম', throws: '🎉 প্যাক' };
 async function loadCosmetics() {
   const box = $('#cz-admin');
   try {
     const r = await rpc('admin_cosmetics');
     $('#cz-admin-sum').innerHTML = `<span><b>${num(r.today_gifts)}</b>আজকের উপহার</span><span><b>${num(r.coins_spent)}</b>মোট খরচ হওয়া কয়েন</span>`;
-    box.innerHTML = r.items.map(x => `<div class="cz-row" data-id="${esc(x.id)}"><span class="cz-k">${CZ_KIND[x.kind] || x.kind}</span><b><bdi data-no-tr>${esc(x.name)}</bdi></b>
+    box.innerHTML = r.items.map(x => `<div class="cz-row" data-id="${esc(x.id)}"><span class="cz-k">${CZ_KIND[x.kind] || x.kind}</span>
+      <input type="text" class="cz-name" maxlength="40" value="${esc(x.name)}" aria-label="নাম" style="min-width:110px;max-width:155px">
       <small>কেনা ${num(x.bought)} · উপহার ${num(x.gifted)}</small>
-      <input type="number" min="10" max="100000" value="${x.price}" aria-label="দাম">
+      <input type="number" min="0" max="100000" value="${x.price}" aria-label="দাম">
       <label class="cz-on"><input type="checkbox" ${x.active ? 'checked' : ''}> চালু</label><button>সেভ</button></div>`).join('');
     box.querySelectorAll('.cz-row').forEach(row => row.querySelector('button').onclick = async () => {
-      const price = +row.querySelector('input[type=number]').value, active = row.querySelector('input[type=checkbox]').checked;
+      const price = +row.querySelector('input[type=number]').value;
+      const active = row.querySelector('input[type=checkbox]').checked;
+      const name = row.querySelector('.cz-name').value.trim();
       try {
-        const res = await rpc('admin_set_cosmetic', { p_id: row.dataset.id, p_price: price, p_active: active });
-        toast(res.ok ? 'সেভ হয়েছে' : res.reason === 'bad_price' ? 'দাম ১০ থেকে ১,০০,০০০ কয়েনের মধ্যে রাখো' : 'হলো না', !res.ok);
+        const res = await rpc('admin_set_cosmetic', { p_id: row.dataset.id, p_price: price, p_active: active, p_name: name || null });
+        toast(res.ok ? 'সেভ হয়েছে' : res.reason === 'bad_price' ? 'দাম ০ থেকে ১,০০,০০০ কয়েনের মধ্যে রাখো' : 'হলো না', !res.ok);
       } catch (e) { toast(e.message || String(e), true); }
     });
   } catch (e) { box.textContent = 'তালিকা আনা গেল না: ' + (e.message || e); }

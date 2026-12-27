@@ -1,6 +1,6 @@
 // লুডু আড্ডা: the board, drawn in SVG (1 unit = 1 square of the 15x15 grid).
-import { COLORS, START, HOME, LAST_TRACK, absPos, isSafeAbs, walkHomeMs } from './rules.js?v=98';
-import { emblem } from './closet.js?v=98';
+import { COLORS, START, HOME, LAST_TRACK, absPos, isSafeAbs, walkHomeMs } from './rules.js?v=99';
+import { emblem } from './closet.js?v=99';
 
 const NS = 'http://www.w3.org/2000/svg';
 export const PAL = {
@@ -12,6 +12,82 @@ export const PAL = {
 // physical corner of each colour: 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left
 export const CORNER = { red: 0, green: 1, yellow: 2, blue: 3 };
 const YARD = { red: [0, 0], green: [9, 0], yellow: [9, 9], blue: [0, 9] };
+
+// v99: optional premium board themes sold/gifted from the closet ('' = classic free board)
+export const BOARD_THEMES = {
+  board_royal: {
+    frame: ['#6b4226', '#4d2d18', '#7a4d2c', '#3c2111', '#5a351c'],
+    trim: ['#fff2b2', '#e5b23a', '#a97414', '#f5cb5c', '#8a5a0a'],
+    base: ['#fffaf0', '#f3e9d2', '#e6d7b9'],
+    tile: ['#ffffff', '#f8f2e4', '#e8dcc2'],
+    tileStroke: '#d4c3a3',
+    star: ['#fff8cc', '#e5b23a', '#9c680b'],
+    starStroke: '#8c6010',
+    rivet: true,
+    pal: {
+      red:    { top: '#ff6469', main: '#d92f38', mid: '#a81c24', dark: '#6d0e14', light: '#fde2e3' },
+      green:  { top: '#42d48f', main: '#1f9a60', mid: '#127044', dark: '#0a472a', light: '#d9f5e7' },
+      yellow: { top: '#ffe066', main: '#ebb014', mid: '#bf8404', dark: '#7c5200', light: '#fef4d4' },
+      blue:   { top: '#63a4ff', main: '#256bd6', mid: '#174ca1', dark: '#0b2c63', light: '#dceafe' },
+    },
+    glow: '#fff6b0',
+    dark: false,
+  },
+  board_marble: {
+    frame: ['#f1f5f9', '#cbd5e1', '#e2e8f0', '#94a3b8', '#cbd5e1'],
+    trim: ['#fff6cc', '#e5b23a', '#b8861e', '#f5d26b', '#8f6510'],
+    base: ['#ffffff', '#f8fafc', '#e2e8f0'],
+    tile: ['#ffffff', '#f8fafc', '#e2e8f0'],
+    tileStroke: '#cbd5e1',
+    star: ['#fff6cc', '#d4a024', '#8f6510'],
+    starStroke: '#8f6510',
+    rivet: true,
+    pal: {
+      red:    { top: '#ff7b89', main: '#e04f5f', mid: '#b83244', dark: '#7c1a28', light: '#ffe4e8' },
+      green:  { top: '#5ee6b3', main: '#27ae7b', mid: '#16855b', dark: '#0c573a', light: '#dcfce7' },
+      yellow: { top: '#ffe680', main: '#f2bd39', mid: '#c99310', dark: '#855f04', light: '#fef7dc' },
+      blue:   { top: '#80bfff', main: '#3b82e6', mid: '#225ab0', dark: '#113775', light: '#e0edff' },
+    },
+    glow: '#ffe082',
+    dark: false,
+  },
+  board_neon: {
+    frame: ['#151b38', '#090d1f', '#1c244a', '#060916', '#10162e'],
+    trim: ['#a5f3fc', '#22d3ee', '#0284c7', '#67e8f9', '#0e7490'],
+    base: ['#111731', '#0d1228', '#090d1f'],
+    tile: ['#232c54', '#1a2242', '#121833'],
+    tileStroke: '#33417a',
+    star: ['#e0f2fe', '#38bdf8', '#0284c7'],
+    starStroke: '#0ea5e9',
+    rivet: true,
+    pal: {
+      red:    { top: '#ff6b93', main: '#f42964', mid: '#b91043', dark: '#6d0524', light: '#3b152a' },
+      green:  { top: '#6ee7b7', main: '#00d98b', mid: '#009c64', dark: '#005638', light: '#0f2f2b' },
+      yellow: { top: '#fef08a', main: '#facc15', mid: '#ca8a04', dark: '#713f12', light: '#332914' },
+      blue:   { top: '#7dd3fc', main: '#0ea5e9', mid: '#0369a1', dark: '#0c3b61', light: '#112945' },
+    },
+    glow: '#67e8f9',
+    dark: true,
+  },
+  board_emerald: {
+    frame: ['#135c42', '#0a3d2b', '#1b6f51', '#072a1d', '#0f4c36'],
+    trim: ['#fff2b2', '#e5b23a', '#a97414', '#f5cb5c', '#8a5a0a'],
+    base: ['#fdf8ec', '#f2e8cf', '#e3d3af'],
+    tile: ['#ffffff', '#faf3e0', '#e6d6b0'],
+    tileStroke: '#cab486',
+    star: ['#fff6cc', '#e5b23a', '#9c680b'],
+    starStroke: '#8c6010',
+    rivet: true,
+    pal: {
+      red:    { top: '#ff6b7a', main: '#d6334a', mid: '#9e1c30', dark: '#640c1a', light: '#fde2e6' },
+      green:  { top: '#43d997', main: '#168757', mid: '#0e613e', dark: '#073c26', light: '#d7f5e7' },
+      yellow: { top: '#ffe173', main: '#f0b429', mid: '#be8507', dark: '#7a5200', light: '#fef4d4' },
+      blue:   { top: '#6fa8ff', main: '#2563eb', mid: '#1a46b0', dark: '#0e2b70', light: '#dce6fd' },
+    },
+    glow: '#ffe699',
+    dark: false,
+  },
+};
 
 // the 52 squares of the main track, clockwise, index 0 = red's start square
 export const TRACK = (() => {
@@ -71,6 +147,7 @@ function starPath(cx, cy, r1, r2) {
 export class Board {
   constructor(svg) {
     this.svg = svg;
+    this.theme = '';
     svg.setAttribute('viewBox', '-0.25 -0.25 15.5 15.5');
     // v67: the board is drawn once; the pieces, hints and effects move on a second picture laid over it,
     // so a moving piece never makes the phone redraw the whole board (that made the game stutter)
@@ -97,7 +174,36 @@ export class Board {
     top.addEventListener('pointerdown', e => { if (this.capturing) { this.skip = true; return; } this.pointer(e); });
   }
 
+  /** v99: switch between classic ('') and premium closet board themes */
+  setTheme(id) {
+    const next = id && BOARD_THEMES[id] ? id : '';
+    if (next === this.theme) return;
+    this.theme = next;
+    const vb = next ? '-0.55 -0.55 16.1 16.1' : '-0.25 -0.25 15.5 15.5';
+    this.svg.setAttribute('viewBox', vb);
+    this.top.setAttribute('viewBox', vb);
+    this.rot.innerHTML = '';
+    this.glowLayer.innerHTML = '';
+    if (this.boardDefs) { this.boardDefs.remove(); this.boardDefs = null; }
+    this.drawStatic();
+    // rebuild token visuals so 3D pawns match the active board theme
+    if (this.colors && this.colors.length) {
+      const saved = this.shown;
+      const activeEl = this.rot2.querySelector('.yard-glow.on');
+      const activeColor = activeEl ? activeEl.dataset.color : null;
+      this.tokenLayer.innerHTML = '';
+      this.tokens = {};
+      for (const c of this.colors) this.tokens[c] = [0, 1, 2, 3].map(i => this.makeToken(c, i));
+      this.shown = saved;
+      this.layout();
+      if (activeColor) this.setActive(activeColor);
+      if (this.hints && this.hints.length) this.setHints(this.hints);
+    }
+  }
+
   drawStatic() {
+    const T = this.theme ? BOARD_THEMES[this.theme] : null;
+    if (T) { this.drawThemed(T); return; }
     const g = el('g', {}, this.rot);
     el('rect', { x: -0.15, y: -0.15, width: 15.3, height: 15.3, rx: 0.5, fill: '#3a2a1d' }, g);
     el('rect', { x: 0, y: 0, width: 15, height: 15, rx: 0.3, fill: '#fffaf0' }, g);
@@ -142,7 +248,7 @@ export class Board {
     el('circle', { cx: 7.5, cy: 7.5, r: 0.42, fill: '#fffaf0' }, g);
     el('path', { d: starPath(0, 0, 0.3, 0.13), fill: '#e0a92c', transform: 'translate(7.5 7.5)' }, g);
     // defs
-    const defs = el('defs', {}, this.svg);
+    const defs = this.boardDefs = el('defs', {}, this.svg);
     const lg = el('linearGradient', { id: 'yardShine', x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
     el('stop', { offset: 0, 'stop-color': '#ffffff', 'stop-opacity': 0.28 }, lg);
     el('stop', { offset: 0.6, 'stop-color': '#ffffff', 'stop-opacity': 0 }, lg);
@@ -152,6 +258,115 @@ export class Board {
       el('stop', { offset: 0.28, 'stop-color': PAL[c].main }, rg);
       el('stop', { offset: 1, 'stop-color': PAL[c].dark }, rg);
     }
+  }
+
+  /** v99: rich 3D-feel SVG board for closet themes (royal wood, marble gold, neon cyber, emerald palace) */
+  drawThemed(T) {
+    const pfx = this.pfx = 'bm' + (++Board.seq) + '-';
+    const u = id => `url(#${pfx}${id})`;
+    const defs = this.boardDefs = el('defs', {}, this.svg);
+    const stops = (grad, arr) => arr.forEach((c, i) => el('stop', { offset: (i / (arr.length - 1)).toFixed(2), 'stop-color': c }, grad));
+    const lgFrame = el('linearGradient', { id: pfx + 'bFrame', x1: 0, y1: 0, x2: 1, y2: 1 }, defs); stops(lgFrame, T.frame);
+    const lgTrim = el('linearGradient', { id: pfx + 'bTrim', x1: 0, y1: 0, x2: 1, y2: 1 }, defs); stops(lgTrim, T.trim);
+    const lgBase = el('linearGradient', { id: pfx + 'bBase', x1: 0, y1: 0, x2: 1, y2: 1 }, defs); stops(lgBase, T.base);
+    const lgTile = el('linearGradient', { id: pfx + 'bTile', x1: 0, y1: 0, x2: 0, y2: 1 }, defs); stops(lgTile, T.tile);
+    const lgStar = el('linearGradient', { id: pfx + 'bStar', x1: 0, y1: 0, x2: 0.9, y2: 1 }, defs); stops(lgStar, T.star);
+    const sheen = el('linearGradient', { id: pfx + 'bSheen', x1: 0, y1: 0, x2: 0.85, y2: 0.85 }, defs);
+    el('stop', { offset: '0', 'stop-color': '#ffffff', 'stop-opacity': T.dark ? 0.16 : 0.34 }, sheen);
+    el('stop', { offset: '0.45', 'stop-color': '#ffffff', 'stop-opacity': 0.06 }, sheen);
+    el('stop', { offset: '0.52', 'stop-color': '#ffffff', 'stop-opacity': 0 }, sheen);
+    for (const c of COLORS) {
+      const p = T.pal[c];
+      const yg = el('radialGradient', { id: pfx + 'bYard-' + c, cx: 0.3, cy: 0.25, r: 0.9 }, defs);
+      el('stop', { offset: '0', 'stop-color': p.top }, yg);
+      el('stop', { offset: '0.52', 'stop-color': p.main }, yg);
+      el('stop', { offset: '1', 'stop-color': p.dark }, yg);
+      const tg = el('linearGradient', { id: pfx + 'bTile-' + c, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+      el('stop', { offset: '0', 'stop-color': p.top }, tg);
+      el('stop', { offset: '0.55', 'stop-color': p.main }, tg);
+      el('stop', { offset: '1', 'stop-color': p.mid }, tg);
+      const dg = el('radialGradient', { id: pfx + 'bDock-' + c, cx: 0.45, cy: 0.4, r: 0.65 }, defs);
+      el('stop', { offset: '0', 'stop-color': T.dark ? '#1f294d' : '#ffffff' }, dg);
+      el('stop', { offset: '0.72', 'stop-color': p.light }, dg);
+      el('stop', { offset: '1', 'stop-color': p.main, 'stop-opacity': 0.4 }, dg);
+      const pg = el('radialGradient', { id: pfx + 'tok-' + c, cx: 0.34, cy: 0.26, r: 0.8 }, defs);
+      el('stop', { offset: '0', 'stop-color': '#ffffff', 'stop-opacity': 0.95 }, pg);
+      el('stop', { offset: '0.24', 'stop-color': p.top }, pg);
+      el('stop', { offset: '0.6', 'stop-color': p.main }, pg);
+      el('stop', { offset: '1', 'stop-color': p.dark }, pg);
+    }
+
+    const g = el('g', {}, this.rot);
+    // Outer frame + trim + base
+    el('rect', { x: -0.45, y: -0.45, width: 15.9, height: 15.9, rx: 0.72, fill: u('bFrame') }, g);
+    for (let i = 0; i < 6; i++) {
+      el('line', { x1: -0.35, y1: -0.3 + i * 0.055, x2: 15.35, y2: -0.3 + i * 0.055, stroke: '#ffffff', 'stroke-opacity': 0.045, 'stroke-width': 0.02 }, g);
+      el('line', { x1: -0.35, y1: 15.1 + i * 0.055, x2: 15.35, y2: 15.1 + i * 0.055, stroke: '#000000', 'stroke-opacity': 0.14, 'stroke-width': 0.02 }, g);
+    }
+    el('rect', { x: -0.14, y: -0.14, width: 15.28, height: 15.28, rx: 0.44, fill: 'none', stroke: u('bTrim'), 'stroke-width': 0.09 }, g);
+    el('rect', { x: 0, y: 0, width: 15, height: 15, rx: 0.3, fill: u('bBase') }, g);
+    if (T.rivet) {
+      for (const [cx, cy] of [[-0.25, -0.25], [15.25, -0.25], [15.25, 15.25], [-0.25, 15.25]]) {
+        el('circle', { cx, cy, r: 0.11, fill: u('bTrim'), stroke: T.dark ? '#061326' : '#4b2d07', 'stroke-width': 0.025 }, g);
+        el('circle', { cx: cx - 0.03, cy: cy - 0.03, r: 0.035, fill: '#fff8d6', opacity: 0.85 }, g);
+      }
+    }
+    // Track tiles
+    TRACK.forEach(([x, y], i) => {
+      let sc = null;
+      for (const c of COLORS) if (START[c] === i) sc = c;
+      el('rect', { x: x + 0.045, y: y + 0.06, width: 0.91, height: 0.91, rx: 0.15, fill: '#00000028' }, g);
+      el('rect', { x: x + 0.045, y: y + 0.035, width: 0.91, height: 0.91, rx: 0.15, fill: sc ? u('bTile-' + sc) : u('bTile'), stroke: sc ? T.pal[sc].dark : T.tileStroke, 'stroke-width': 0.045 }, g);
+      el('path', { d: `M${x + 0.19} ${y + 0.09} L${x + 0.81} ${y + 0.09}`, stroke: '#ffffff', 'stroke-opacity': sc ? 0.45 : (T.dark ? 0.18 : 0.85), 'stroke-width': 0.04, 'stroke-linecap': 'round' }, g);
+      if (isSafeAbs(i) && !sc) {
+        el('path', { d: starPath(x + 0.5, y + 0.51, 0.35, 0.15), fill: '#00000026' }, g);
+        el('path', { d: starPath(x + 0.5, y + 0.485, 0.35, 0.15), fill: u('bStar'), stroke: T.starStroke, 'stroke-width': 0.025 }, g);
+      }
+      if (sc) {
+        el('path', { d: starPath(x + 0.5, y + 0.51, 0.34, 0.15), fill: '#00000033' }, g);
+        el('path', { d: starPath(x + 0.5, y + 0.485, 0.34, 0.15), fill: '#fffdf0', stroke: T.pal[sc].dark, 'stroke-width': 0.025 }, g);
+      }
+    });
+    // Home columns
+    for (const c of COLORS) for (let k = 0; k < 5; k++) {
+      const [x, y] = homeCol(c, k);
+      el('rect', { x: x + 0.045, y: y + 0.06, width: 0.91, height: 0.91, rx: 0.15, fill: '#0000002a' }, g);
+      el('rect', { x: x + 0.045, y: y + 0.035, width: 0.91, height: 0.91, rx: 0.15, fill: u('bTile-' + c), stroke: T.pal[c].dark, 'stroke-width': 0.045 }, g);
+      el('path', { d: `M${x + 0.19} ${y + 0.09} L${x + 0.81} ${y + 0.09}`, stroke: '#ffffff', 'stroke-opacity': 0.45, 'stroke-width': 0.04, 'stroke-linecap': 'round' }, g);
+    }
+    // Entry arrows
+    const arrows = { red: [0.5, 7.5, 0], green: [7.5, 0.5, 90], yellow: [14.5, 7.5, 180], blue: [7.5, 14.5, 270] };
+    for (const c of COLORS) {
+      const [x, y, a] = arrows[c];
+      el('path', { d: 'M-0.28 -0.22 L0.24 0 L-0.28 0.22 Z', fill: T.pal[c].main, stroke: '#fff', 'stroke-width': 0.03, transform: `translate(${x} ${y}) rotate(${a})` }, g);
+    }
+    // Yards
+    for (const c of COLORS) {
+      const [ox, oy] = YARD[c], p = T.pal[c];
+      el('rect', { x: ox + 0.1, y: oy + 0.12, width: 5.8, height: 5.8, rx: 0.58, fill: '#00000038' }, g);
+      el('rect', { x: ox + 0.08, y: oy + 0.08, width: 5.84, height: 5.84, rx: 0.58, fill: u('bYard-' + c), stroke: p.dark, 'stroke-width': 0.07 }, g);
+      el('rect', { x: ox + 0.2, y: oy + 0.2, width: 5.6, height: 5.6, rx: 0.48, fill: 'none', stroke: '#ffffff', 'stroke-opacity': 0.24, 'stroke-width': 0.04 }, g);
+      el('rect', { x: ox + 0.08, y: oy + 0.08, width: 5.84, height: 5.84, rx: 0.58, fill: u('bSheen') }, g);
+      el('rect', { x: ox + 0.92, y: oy + 0.96, width: 4.16, height: 4.16, rx: 0.62, fill: '#00000030' }, g);
+      el('rect', { x: ox + 0.92, y: oy + 0.92, width: 4.16, height: 4.16, rx: 0.62, fill: u('bTile'), stroke: u('bTrim'), 'stroke-width': 0.085 }, g);
+      for (const [dx, dy] of [[2, 2], [4, 2], [2, 4], [4, 4]]) {
+        el('circle', { cx: ox + dx, cy: oy + dy, r: 0.68, fill: p.dark, opacity: 0.24 }, g);
+        el('circle', { cx: ox + dx, cy: oy + dy, r: 0.62, fill: u('bDock-' + c), stroke: p.main, 'stroke-width': 0.075 }, g);
+        el('circle', { cx: ox + dx, cy: oy + dy, r: 0.5, fill: 'none', stroke: '#ffffff', 'stroke-opacity': T.dark ? 0.25 : 0.6, 'stroke-width': 0.03 }, g);
+      }
+      el('path', { d: starPath(ox + 0.52, oy + 0.52, 0.24, 0.1), fill: u('bStar'), opacity: 0.92 }, g);
+      el('rect', { x: ox + 0.08, y: oy + 0.08, width: 5.84, height: 5.84, rx: 0.58, fill: 'none', stroke: T.glow, 'stroke-width': 0.16, class: 'yard-glow', 'data-color': c }, this.glowLayer);
+    }
+    // Centre home sanctuary
+    const tri = { red: '6,6 6,9 7.5,7.5', green: '6,6 9,6 7.5,7.5', yellow: '9,6 9,9 7.5,7.5', blue: '6,9 9,9 7.5,7.5' };
+    el('rect', { x: 5.96, y: 5.96, width: 3.08, height: 3.08, rx: 0.18, fill: '#00000033' }, g);
+    for (const c of COLORS) el('polygon', { points: tri[c], fill: u('bTile-' + c), stroke: '#fff7e0', 'stroke-width': 0.06 }, g);
+    el('rect', { x: 5.98, y: 5.98, width: 3.04, height: 3.04, rx: 0.16, fill: 'none', stroke: u('bTrim'), 'stroke-width': 0.085 }, g);
+    el('circle', { cx: 7.5, cy: 7.56, r: 0.54, fill: '#0000003b' }, g);
+    el('circle', { cx: 7.5, cy: 7.5, r: 0.54, fill: u('bTrim'), stroke: T.dark ? '#061326' : '#6c4406', 'stroke-width': 0.04 }, g);
+    el('circle', { cx: 7.5, cy: 7.5, r: 0.42, fill: T.dark ? '#10162e' : '#fffaf0' }, g);
+    el('path', { d: starPath(7.5, 7.52, 0.34, 0.145), fill: '#00000024' }, g);
+    el('path', { d: starPath(7.5, 7.49, 0.34, 0.145), fill: u('bStar'), stroke: T.starStroke, 'stroke-width': 0.025 }, g);
   }
 
   setRotation(quarters) {
@@ -164,11 +379,23 @@ export class Board {
   screenCorner(color) { return (CORNER[color] + this.rotation) % 4; }
 
   makeToken(color, i) {
+    const T = this.theme ? BOARD_THEMES[this.theme] : null;
     const g = el('g', { class: 'token' }, this.tokenLayer);
     const inner = el('g', {}, g);
-    el('ellipse', { cx: 0.04, cy: 0.3, rx: 0.36, ry: 0.13, fill: '#00000040' }, inner);
-    el('path', { d: 'M-0.34 0.26 Q-0.36 -0.02 -0.17 -0.12 A0.24 0.24 0 1 1 0.17 -0.12 Q0.36 -0.02 0.34 0.26 Q0 0.4 -0.34 0.26 Z', fill: `url(#tok-${color})`, stroke: PAL[color].dark, 'stroke-width': 0.05 }, inner);
-    el('circle', { cx: 0, cy: -0.27, r: 0.1, fill: '#ffffffaa' }, inner);
+    if (T) {
+      const p = T.pal[color];
+      const pfx = this.pfx || '';
+      el('ellipse', { cx: 0.05, cy: 0.31, rx: 0.37, ry: 0.14, fill: '#00000055' }, inner);
+      el('ellipse', { cx: 0, cy: 0.25, rx: 0.34, ry: 0.13, fill: p.dark }, inner);
+      el('path', { d: 'M-0.31 0.23 Q-0.31 -0.02 -0.14 -0.12 L0.14 -0.12 Q0.31 -0.02 0.31 0.23 Q0 0.35 -0.31 0.23 Z', fill: `url(#${pfx}tok-${color})`, stroke: p.dark, 'stroke-width': 0.035 }, inner);
+      el('ellipse', { cx: 0, cy: -0.11, rx: 0.16, ry: 0.048, fill: `url(#${pfx}bTrim)`, stroke: T.dark ? '#061326' : '#6c4406', 'stroke-width': 0.015 }, inner);
+      el('circle', { cx: 0, cy: -0.29, r: 0.24, fill: `url(#${pfx}tok-${color})`, stroke: p.dark, 'stroke-width': 0.035 }, inner);
+      el('ellipse', { cx: -0.08, cy: -0.37, rx: 0.09, ry: 0.055, fill: '#ffffff', opacity: 0.82, transform: 'rotate(-28 -0.08 -0.37)' }, inner);
+    } else {
+      el('ellipse', { cx: 0.04, cy: 0.3, rx: 0.36, ry: 0.13, fill: '#00000040' }, inner);
+      el('path', { d: 'M-0.34 0.26 Q-0.36 -0.02 -0.17 -0.12 A0.24 0.24 0 1 1 0.17 -0.12 Q0.36 -0.02 0.34 0.26 Q0 0.4 -0.34 0.26 Z', fill: `url(#tok-${color})`, stroke: PAL[color].dark, 'stroke-width': 0.05 }, inner);
+      el('circle', { cx: 0, cy: -0.27, r: 0.1, fill: '#ffffffaa' }, inner);
+    }
     g.badge = el('g', { class: 'badge' }, inner);   // v42: the badge the player wears
     g.badge.innerHTML = emblem(this.skins && this.skins[color]);
     g.inner = inner;
@@ -604,3 +831,4 @@ export class Board {
   }
 }
 Board.clipN = 0;
+Board.seq = 0;
