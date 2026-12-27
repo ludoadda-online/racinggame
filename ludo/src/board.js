@@ -1,6 +1,6 @@
 // লুডু আড্ডা: the board, drawn in SVG (1 unit = 1 square of the 15x15 grid).
-import { COLORS, START, HOME, LAST_TRACK, absPos, isSafeAbs, walkHomeMs } from './rules.js?v=97';
-import { emblem } from './closet.js?v=97';
+import { COLORS, START, HOME, LAST_TRACK, absPos, isSafeAbs, walkHomeMs } from './rules.js?v=98';
+import { emblem } from './closet.js?v=98';
 
 const NS = 'http://www.w3.org/2000/svg';
 export const PAL = {
@@ -561,20 +561,43 @@ export class Board {
 
   pointer(e) {
     if (!this.hints || !this.hints.length || !this.onTap) return;
+    if (e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const ctm = this.top.getScreenCTM();
+    if (!ctm) return;
     const pt = this.top.createSVGPoint();
     pt.x = e.clientX; pt.y = e.clientY;
-    const p = pt.matrixTransform(this.rot2.getScreenCTM().inverse());
-    let best = null, bd = 1.1;
+    const p = pt.matrixTransform(ctm.inverse());
+    // v98: match in screen space so upright pawns match where the finger actually taps.
+    // Pass 1 checks only movable pawns so a target dot (e.g. yard exit on the start square)
+    // can never steal a tap from a pawn or stack sitting on that square.
+    let best = null, bd = 0.68;
+    const occupied = new Set();
     for (const m of this.hints) {
-      // tap the pawn or the square it would land on
-      // the pawn under the finger is the one that moves: pawns on the same square (or all in the yard) are the same move
-      const cand = [];
-      this.shown[m.color].forEach((q, i) => { if (q === this.shown[m.color][m.token]) cand.push([this.tokens[m.color][i].pos, i, 0]); });
-      cand.push([spot(m.color, m.to, m.token), m.token, 0.25]);   // its landing square counts too, a little less
-      for (const [c, tok, extra] of cand) {
-        if (!c) continue;
-        const d = Math.hypot(c[0] - p.x, c[1] - p.y) + extra;
-        if (d < bd) { bd = d; best = tok === m.token ? m : { ...m, token: tok }; }
+      const fromPos = this.shown[m.color][m.token];
+      if (fromPos >= 0) {
+        const [fx, fy] = spot(m.color, fromPos, m.token);
+        occupied.add(fx.toFixed(2) + ',' + fy.toFixed(2));
+      }
+      this.shown[m.color].forEach((q, i) => {
+        if (q !== fromPos) return;
+        const g = this.tokens[m.color] && this.tokens[m.color][i];
+        if (!g || !g.pos) return;
+        const sp = this.toScreen(g.pos);
+        const sc = g.sc || 1;
+        const d = Math.hypot(sp[0] - p.x, sp[1] - 0.1 * sc - p.y);
+        if (d < bd) { bd = d; best = i === m.token ? m : { ...m, token: i }; }
+      });
+    }
+    if (!best) {
+      // Pass 2: tapping an empty landing square is allowed only when no movable pawn sits there.
+      bd = 0.48;
+      for (const m of this.hints) {
+        if (m.to === undefined) continue;
+        const txy = spot(m.color, m.to, m.token);
+        if (occupied.has(txy[0].toFixed(2) + ',' + txy[1].toFixed(2))) continue;
+        const sp = this.toScreen(txy);
+        const d = Math.hypot(sp[0] - p.x, sp[1] - p.y);
+        if (d < bd) { bd = d; best = m; }
       }
     }
     if (best) { e.preventDefault(); this.onTap(best); }

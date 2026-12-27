@@ -82,6 +82,29 @@ t('exact roll needed for home; home gives bonus; win', () => {
   assert.deepEqual(s.finished, ['red']);
 });
 
+t('v98: rolling a six with no legal move passes the turn at once', () => {
+  // Needs only 1 to finish home: a 6 cannot move, so turn must pass immediately
+  let s = R.createGame('1v1', P2);
+  s.tokens.red = [55, 56, 56, 56];
+  s = R.applyRoll(s, 6);
+  assert.equal(s.last.type, 'noMove');
+  assert.equal(s.last.dice, 6);
+  assert.equal(R.currentColor(s), 'yellow');
+  assert.equal(s.phase, 'roll');
+  assert.equal(s.sixes, 0);
+  assert.equal(s.dice, null);
+  // With a yard pawn available, a 6 is playable and keeps the extra roll
+  s = R.createGame('1v1', P2);
+  s.tokens.red = [-1, 55, 56, 56];
+  s = R.applyRoll(s, 6);
+  assert.equal(s.phase, 'move');
+  assert.equal(R.legalMoves(s).length, 1);
+  assert.equal(R.legalMoves(s)[0].from, -1);
+  s = R.applyMove(s, R.legalMoves(s)[0]);
+  assert.equal(R.currentColor(s), 'red');
+  assert.equal(s.phase, 'roll');
+});
+
 t('teammates do not capture each other in 2v2', () => {
   let s = R.createGame('2v2', P4);
   s.tokens.red = [24, -1, -1, -1];

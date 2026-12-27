@@ -245,8 +245,7 @@ export function applyRoll(state, value) {
   const moves = legalMoves(s, value);
   if (!moves.length) {
     s.last = { type: 'noMove', color, dice: value };
-    if (value === 6) { s.phase = 'roll'; s.dice = null; } // still gets the extra roll
-    else nextTurn(s);
+    nextTurn(s); // v98: a roll with no legal move (even a 6) passes the turn at once
     return s;
   }
   s.phase = 'move';
