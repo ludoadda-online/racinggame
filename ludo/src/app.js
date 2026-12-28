@@ -1,27 +1,27 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=112';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=112';
-import { Board, PAL } from './board.js?v=112';
-import { sfx, sound, setSound } from './sound.js?v=112';
-import { chooseMove } from './bot.js?v=112';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=112';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=112';
-import { music } from './music.js?v=112';
-import { VoiceHost, VoiceClient } from './voice.js?v=112';
-import { cloud } from './cloud.js?v=112';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=112';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=112';
-import * as FV from './funvoice.js?v=112';
-import { CONFIG } from './config.js?v=112';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=112';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=112';
-import { fillAbout } from './about.js?v=112';
-import { probe, Door } from './match.js?v=112';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=112';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=112';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=112';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=112';
-import { webPush } from './webpush.js?v=112';
+import * as R from './rules.js?v=113';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=113';
+import { Board, PAL } from './board.js?v=113';
+import { sfx, sound, setSound } from './sound.js?v=113';
+import { chooseMove } from './bot.js?v=113';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=113';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=113';
+import { music } from './music.js?v=113';
+import { VoiceHost, VoiceClient } from './voice.js?v=113';
+import { cloud } from './cloud.js?v=113';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=113';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=113';
+import * as FV from './funvoice.js?v=113';
+import { CONFIG } from './config.js?v=113';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=113';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=113';
+import { fillAbout } from './about.js?v=113';
+import { probe, Door } from './match.js?v=113';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=113';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=113';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=113';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=113';
+import { webPush } from './webpush.js?v=113';
 
 const $ = s => document.querySelector(s);
 // 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
@@ -853,12 +853,12 @@ const game = {
         recordGame(PROFILE, { won, online, captures: caps, homes, noCoins: true });
         $('#res-coins').classList.add('hidden');
         cloud.reportGame({ room: S.code, online, won, captures: caps, homes, sixes }).then(r => { showBonus(r); renderProfile(); }).catch(() => {});
-        maybeCompleteKnockout();
+        maybeCompleteKnockout(won, st);
         ad();
       } else if (staked) {
         recordGame(PROFILE, { won, online, captures: caps, homes, noCoins: true });
         cloud.reportGame({ room: S.code, online, won, captures: caps, homes, sixes }).then(r => { showBonus(r); renderProfile(); }).catch(() => {});
-        maybeCompleteKnockout();
+        maybeCompleteKnockout(won, st);
         stakeResult(st, winner);
         ad();
       } else if (C.on() && !pays) {
@@ -866,7 +866,7 @@ const game = {
         $('#res-coins').innerHTML = noCoinNote;
         $('#res-coins').classList.remove('hidden');
         cloud.reportGame({ room: S.code, online, won, captures: caps, homes, sixes }).then(r => { showBonus(r); renderProfile(); }).catch(() => {});
-        maybeCompleteKnockout();
+        maybeCompleteKnockout(won, st);
         ad();
       } else if (!pays) {
         recordGame(PROFILE, { won, online, captures: caps, homes, coinsOff: true });
@@ -883,7 +883,7 @@ const game = {
           showBonus(r);
           renderProfile();
         }).catch(e => { $('#res-coins').textContent = cloudErr(e); });
-        maybeCompleteKnockout();
+        maybeCompleteKnockout(won, st);
         ad();
       } else {
         const got = recordGame(PROFILE, { won, online, captures: caps, homes });
@@ -1481,7 +1481,11 @@ function startClient(code) {
     onData: m => client.handle(m),
     onStatus: (s, x) => {
       if (!S || S.net !== net) return;   // v58: an old room's connection says nothing any more
-      if (s === 'hostleft') { if (!takeOver()) { S.hostLeft = Date.now(); netbar('হোস্ট খেলা ছেড়ে চলে গেছে, বাকিদের নিয়ে খেলা চালু হচ্ছে…', false, 6000); } return; }
+      if (s === 'hostleft') {
+        if (isKoRoom() && ACTIVE_TM) { claimKoOpponentLeft(); return; }
+        if (!takeOver()) { S.hostLeft = Date.now(); netbar('হোস্ট খেলা ছেড়ে চলে গেছে, বাকিদের নিয়ে খেলা চালু হচ্ছে…', false, 6000); }
+        return;
+      }
       if (S.hostLeft && Date.now() - S.hostLeft < 45000 && (s === 'nohost' || s === 'lost')) return;   // the new host's room opens in a moment
       if (MM && (s === 'nohost' || s === 'lost')) return;
       if (!['closed', 'giveup'].includes(s) && !inPlay() && curScreen !== 'online') return;   // v58: only on the game, its lobby or the online page
@@ -1491,7 +1495,10 @@ function startClient(code) {
       else if (s === 'p2p') netbar('রুম পাওয়া গেছে, কিন্তু সরাসরি জোড়া লাগছে না। আবার চেষ্টা করছি… না হলে ওয়াই-ফাই বা মোবাইল ডেটা বদলে দেখো।', false, 8000);
       else if (s === 'closed' && S.client.state && S.client.state.phase === 'over') { try { net.destroy(); } catch {} netbar('হোস্ট রুম থেকে বেরিয়ে গেছে', false, 3000); }   // v68: the result stays
       else if ((s === 'closed' || s === 'giveup') && MM) { mmSearch('আগের রুমটা বন্ধ হয়ে গেছে, আরেকটা খুঁজছি'); }
-      else if (s === 'closed') { endSession(); store.del('room'); message('হোস্ট রুম বন্ধ করে দিয়েছে।', goHome); }
+      else if (s === 'closed') {
+        if (isKoRoom() && ACTIVE_TM) { claimKoOpponentLeft(); return; }
+        endSession(); store.del('room'); message('হোস্ট রুম বন্ধ করে দিয়েছে।', goHome);
+      }
       else if (s === 'giveup') { endSession(); message('রুমের সাথে জোড়া লাগানো গেল না। কোডটা ঠিক আছে কিনা দেখো।', goHome); }
       else netbar('সমস্যা: ' + x);
     },
@@ -1858,6 +1865,15 @@ function takeOver() {
 }
 
 function quitGame() {
+  const ko = isKoRoom() ? ACTIVE_TM : null;
+  const st = stateOf();
+  if (ko) {
+    ACTIVE_TM = null; LAST_TM = null;
+    store.del('host'); store.del('room');
+    if (!(st && st.phase === 'over') && C.on()) {
+      cloud.knockoutForfeit(ko.id).then(() => syncTourneyDot(true)).catch(() => {});
+    }
+  }
   if (S && S.kind === 'host') { hostLeaves(); store.del('host'); }
   if (S && S.kind === 'client') store.del('room');
   if (S && S.kind === 'local') store.del('local');
@@ -1988,6 +2004,7 @@ function koRoundTimerOn(ko) {
   const g = _koTimerGlobal !== null ? _koTimerGlobal : (cloud.cfg('ko_round_timer_on', false) === true || cloud.cfg('ko_round_timer_on', false) === 'true');
   return !!((ko && ko.round_timer) || g);
 }
+let _koSyncExpAt = 0;
 function renderKoFloat() {
   const bar = $('#ko-float');
   if (!bar) return;
@@ -2000,9 +2017,9 @@ function renderKoFloat() {
   const targetIso = inGameMatch ? (ko.ends_at || (LIVE_KO && LIVE_KO.ends_at)) : (ko.status === 'checkin' ? ko.checkin_ends_at : ko.ends_at);
   const targetMs = targetIso ? new Date(targetIso).getTime() : 0;
   const left = targetMs - nowMs;
-  if (!inGameMatch && left <= 0 && ko.status === 'checkin') {
+  if (!inGameMatch && targetMs > 0 && left <= 0) {
     bar.classList.add('hidden');
-    syncTourneyDot(true);
+    if (Date.now() - _koSyncExpAt > 8000) { _koSyncExpAt = Date.now(); syncTourneyDot(true); }
     return;
   }
   if (!inGameMatch && ko.status === 'playing' && !koRoundTimerOn(ko)) {
@@ -4289,9 +4306,11 @@ async function adBreak() {
   music.play(null);
   try { await ads.interstitial(gap); } finally { playMusic(); }
 }
-function roomPlayers() {
-  return S.host.seats.filter(s => s.kind !== 'open').map(s => ({ uid: s.uid || '', name: s.name, avatar: s.avatar || '', ph: s.ph || '', color: s.color, kind: s.kind, connected: !!s.connected }));
+function roomPlayersOf(lb = lobbyOf()) {
+  const seats = (lb && lb.seats) || [];
+  return seats.filter(s => s.kind !== 'open').map(s => ({ uid: s.uid || '', name: s.name, avatar: s.avatar || '', ph: s.ph || '', color: s.color, kind: s.kind, connected: !!s.connected }));
 }
+function roomPlayers() { return roomPlayersOf(S && S.host); }
 function syncRoom() {
   if (!S || S.kind !== 'host' || !C.on()) return;
   const st = S.host.state;
@@ -4369,14 +4388,22 @@ function wire() {
   $('#btn-share2').onclick = () => { overlay('menu', false); S && S.code && share(S.code); };
   watchWire();
   $('#btn-copy').onclick = () => S && copy(S.code, 'কোড কপি হয়েছে');
-  $('#btn-lobby-leave').onclick = () => quitGame();
+  $('#btn-lobby-leave').onclick = async () => {
+    if (isKoRoom() && ACTIVE_TM) {
+      if (await ask('টুর্নামেন্ট ম্যাচ ছেড়ে বেরোলে প্রতিপক্ষ জিতে যাবে! বেরোতে চাও?', { ok: 'বের হবো', no: 'বাতিল', danger: true, icon: '⚠️' })) quitGame();
+    } else quitGame();
+  };
   $('#btn-menu').onclick = () => { $('#btn-share2').classList.toggle('hidden', !(S && S.code) || watching()); $('#btn-watchshare').classList.toggle('hidden', !canShareWatch()); overlay('menu', true); };
   $('#btn-close-menu').onclick = () => overlay('menu', false);
   $('#btn-rules2').onclick = () => message($$('.rules li').map(l => '• ' + l.textContent).join('\n'));
-  $('#btn-quit').onclick = () => {
+  $('#btn-quit').onclick = async () => {
     overlay('menu', false);
     const online = S && S.kind !== 'local';
     const st = stateOf(), done = st && st.phase !== 'over' && !R.isTeamMode(st.mode) && mySeats().every(j => st.finished.includes(st.colors[j]));
+    if (isKoRoom() && ACTIVE_TM && !(st && st.phase === 'over')) {
+      if (await ask('টুর্নামেন্ট ম্যাচ ছেড়ে বেরোলে প্রতিপক্ষ জিতে যাবে! বেরোতে চাও?', { ok: 'বের হবো', no: 'বাতিল', danger: true, icon: '⚠️' })) quitGame();
+      return;
+    }
     if (S && S.kind === 'host') message(done ? 'তোমার স্থান ঠিক হয়ে গেছে। তুমি বেরোলেও বাকিরা খেলা চালিয়ে যাবে।' : st && st.phase !== 'over' ? 'তুমি বেরোলে এই খেলায় তোমার হার হবে, বাকিরা খেলা চালিয়ে যাবে।' : 'তুমি হোস্ট। তুমি বেরোলে রুম বন্ধ হবে।', () => quitGame());
     else if (online) quitGame();
     else quitGame();
@@ -4620,19 +4647,45 @@ async function enterKnockoutMatch(matchId, btn) {
     if (btn) btn.disabled = false;
   }
 }
-function maybeCompleteKnockout() {
+async function claimKoOpponentLeft() {
+  if (!ACTIVE_TM || !C.on()) { endSession(); store.del('room'); goHome(); return; }
+  const tm = ACTIVE_TM;
+  ACTIVE_TM = null; LAST_TM = null;
+  store.del('host'); store.del('room');
+  endSession();
+  try {
+    const r = await cloud.knockoutComplete(tm.id, true);
+    await syncTourneyDot(true);
+    if (r && r.ok) {
+      message('🏆 প্রতিপক্ষ ম্যাচ ছেড়ে চলে গেছে! তুমি এই রাউন্ডে জিতেছ — পরের রাউন্ড ব্র্যাকেটে দেখো।', () => { goHome(); openTournaments(); });
+      return;
+    }
+  } catch {}
+  goHome();
+  openTournaments();
+}
+function maybeCompleteKnockout(won = false, st = null) {
   if (!ACTIVE_TM || !S || !S.code || String(S.code).toUpperCase() !== String(ACTIVE_TM.room_code || '').toUpperCase()) return;
   const tm = ACTIVE_TM;
+  const curSt = st || stateOf();
+  const lb = lobbyOf();
+  const pls = roomPlayersOf(lb);
+  const code = S.code;
+  const mode = (lb && lb.mode) || (S.host && S.host.mode) || '1v1';
+  const claimWin = !!(won && curSt && curSt.byForfeit);
   LAST_TM = tm;
   ACTIVE_TM = null;
-  if (S.kind === 'host') { try { syncRoom(); } catch {} }
+  store.del('host'); store.del('room');
   (async () => {
+    if (curSt && curSt.phase === 'over' && C.on()) {
+      try { await cloud.roomSyncNow(code, mode, 'ended', pls, curSt, 0); } catch {}
+    }
     for (let i = 0; i < 6; i++) {
-      await new Promise(r => setTimeout(r, i === 0 ? 1200 : 1400));
+      if (i > 0) await new Promise(r => setTimeout(r, 900 + i * 300));
       try {
-        const r = await cloud.knockoutComplete(tm.id);
+        const r = await cloud.knockoutComplete(tm.id, claimWin);
         if (r && r.ok) {
-          const msg = r.won ? '🏆 ব্র্যাকেট ম্যাচ জিতেছ! পরের রাউন্ডে এগিয়ে গেছ!' : 'ম্যাচ শেষ — টুর্নামেন্ট ব্র্যাকেটে ফলাফল দেখো।';
+          const msg = r.won ? '🏆 ব্র্যাকেট ম্যাচ জিতেছ! পরের রাউন্ড এখন প্রস্তুত!' : 'ম্যাচ শেষ — টুর্নামেন্ট ব্র্যাকেটে ফলাফল দেখো।';
           const kr = $('#ko-res-hero .kr-p');
           if (kr) kr.textContent = msg;
           toast(msg);

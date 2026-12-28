@@ -6,12 +6,12 @@
 //
 // Coins are only for fun inside the game: they can't be cashed out, sent to
 // another player or bet. Every change to them happens in a database function.
-import { CONFIG, cloudConfigured } from './config.js?v=112';
-import { nativeAuth } from './native.js?v=112';
+import { CONFIG, cloudConfigured } from './config.js?v=113';
+import { nativeAuth } from './native.js?v=113';
 const NATIVE_BACK = 'com.ludoadda.aue://auth';   // v80: the app's package on Google Play
 function isNative() { const C = globalThis.Capacitor; return !!(C && (C.isNativePlatform ? C.isNativePlatform() : C.isNative)); }
 
-const SCRIPT = new URL('../vendor/supabase.min.js?v=112', import.meta.url).href;
+const SCRIPT = new URL('../vendor/supabase.min.js?v=113', import.meta.url).href;
 const SEEN_KEY = 'ludo:notif-seen';
 
 function loadScript(src) {
@@ -292,7 +292,8 @@ export const cloud = {
   joinTournament(id) { return this.rpc('join_tournament', { p_id: id }); },
   leaveTournament(id) { return this.rpc('leave_tournament', { p_id: id }); },
   knockoutCheckin(matchId) { return this.rpc('knockout_checkin', { p_match_id: matchId }); },
-  knockoutComplete(matchId) { return this.rpc('knockout_complete_match', { p_match_id: matchId }); },
+  knockoutComplete(matchId, claimWin = false) { return this.rpc('knockout_complete_match', { p_match_id: matchId, p_claim_win: !!claimWin }); },
+  knockoutForfeit(matchId) { return this.rpc('knockout_forfeit', { p_match_id: matchId }); },
   // v34: TURN servers from Cloudflare through our own function (the key stays on the server)
   async turn() {
     if (!this.ready || !this.sb.functions) return null;
@@ -425,12 +426,20 @@ export const cloud = {
       }
     }, wait);
   },
+  async roomSyncNow(code, mode, status, players, state, entry = 0) {
+    if (!this.ready || !code) return null;
+    const r = this._room && this._room.code === code ? this._room : (this._room = { code, sent: 0, timer: null, closed: false });
+    clearTimeout(r.timer); r.timer = null; r.sent = Date.now();
+    r.want = { code, mode, status, players, state, entry: entry | 0 };
+    try { return await this.rpc('room_sync', { p_code: code, p_mode: mode, p_status: status, p_players: players, p_state: state, p_entry: entry | 0 }); }
+    catch { return null; }
+  },
   roomEnd(code) {
     const r = this._room;
     if (!r || r.code !== code) return;
     clearTimeout(r.timer); r.timer = null;
     if (r.sub) { try { this.sb.removeChannel(r.sub); } catch {} }
-    if (!r.closed && r.want) this.rpc('room_sync', { p_code: code, p_mode: r.want.mode, p_status: 'ended', p_players: r.want.players, p_state: null, p_entry: r.want.entry | 0 }).catch(() => {});
+    if (!r.closed && r.want) this.rpc('room_sync', { p_code: code, p_mode: r.want.mode, p_status: 'ended', p_players: r.want.players, p_state: r.want.state || null, p_entry: r.want.entry | 0 }).catch(() => {});
     this._room = null;
   },
 };
