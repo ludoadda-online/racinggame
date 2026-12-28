@@ -6,12 +6,12 @@
 //
 // Coins are only for fun inside the game: they can't be cashed out, sent to
 // another player or bet. Every change to them happens in a database function.
-import { CONFIG, cloudConfigured } from './config.js?v=106';
-import { nativeAuth } from './native.js?v=106';
+import { CONFIG, cloudConfigured } from './config.js?v=107';
+import { nativeAuth } from './native.js?v=107';
 const NATIVE_BACK = 'com.ludoadda.aue://auth';   // v80: the app's package on Google Play
 function isNative() { const C = globalThis.Capacitor; return !!(C && (C.isNativePlatform ? C.isNativePlatform() : C.isNative)); }
 
-const SCRIPT = new URL('../vendor/supabase.min.js?v=106', import.meta.url).href;
+const SCRIPT = new URL('../vendor/supabase.min.js?v=107', import.meta.url).href;
 const SEEN_KEY = 'ludo:notif-seen';
 
 function loadScript(src) {
@@ -291,6 +291,8 @@ export const cloud = {
   tournaments() { return this.rpc('tournaments_list'); },
   joinTournament(id) { return this.rpc('join_tournament', { p_id: id }); },
   leaveTournament(id) { return this.rpc('leave_tournament', { p_id: id }); },
+  knockoutCheckin(matchId) { return this.rpc('knockout_checkin', { p_match_id: matchId }); },
+  knockoutComplete(matchId) { return this.rpc('knockout_complete_match', { p_match_id: matchId }); },
   // v34: TURN servers from Cloudflare through our own function (the key stays on the server)
   async turn() {
     if (!this.ready || !this.sb.functions) return null;

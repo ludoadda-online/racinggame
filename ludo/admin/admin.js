@@ -2,10 +2,10 @@
 // in Supabase (Authentication > Users), and works only for accounts listed in
 // the admins table. The database itself checks every change (row level
 // security), so this page can be public without risk.
-import { CONFIG, cloudConfigured } from '../src/config.js?v=106';
-import { Board, PAL } from '../src/board.js?v=106';
-import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=106';
-import { startLang, loc, tr } from './i18n.js?v=106';
+import { CONFIG, cloudConfigured } from '../src/config.js?v=107';
+import { Board, PAL } from '../src/board.js?v=107';
+import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=107';
+import { startLang, loc, tr } from './i18n.js?v=107';
 // v55: English by default, Bangla by the switch in the top bar
 await startLang();
 
@@ -160,7 +160,7 @@ function countUp(el, to, fmt = num) {
 async function boot() {
   if (!cloudConfigured()) { $('#setup').classList.remove('hidden'); $$('#login-form input, #btn-login').forEach(e => { e.disabled = true; }); return; }
   $('#btn-login').disabled = true;
-  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../vendor/supabase.min.js?v=106'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../vendor/supabase.min.js?v=107'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
   sb = globalThis.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { storageKey: 'ludo-admin', persistSession: true, autoRefreshToken: true } });
   const { data: { session } } = await sb.auth.getSession();
   $('#btn-login').disabled = false;
@@ -1513,25 +1513,55 @@ function editChallenge(x) {
 if ($('#btn-new-challenge')) $('#btn-new-challenge').onclick = () => editChallenge(null);
 LOAD.challenges = loadChallenges;
 
+const TR_FMT = { leaderboard: 'লিডারবোর্ড', knockout: '🏆 নকআউট ব্র্যাকেট (A vs B)' };
+const TM_ST = { pending: 'অপেক্ষায়', checkin: 'চেক-ইন', playing: 'চলছে', done: 'শেষ', walkover: 'Walkover', bye: 'BYE', double_no_show: 'No-Show' };
+function tmRoundName(round, total) {
+  if (round === -1) return '🥉 ৩য় স্থান';
+  const left = total - round;
+  if (left === 0) return '🏆 ফাইনাল';
+  if (left === 1) return 'সেমিফাইনাল';
+  if (left === 2) return 'কোয়ার্টার ফাইনাল';
+  return `রাউন্ড ${round}`;
+}
 async function loadTournaments() {
   const box = $('#tr-admin-list');
   try {
     const r = await rpc('admin_list_tournaments');
     box.innerHTML = (r.items || []).map(t => {
       const closed = t.status === 'ended' || t.status === 'cancelled';
-      const lb = (t.leaders || []).slice(0, 5).map((l, i) => `<div><span>${i + 1}. ${esc(l.name)}</span><b>${num(l.score)} প. (${num(l.wins)} জয়)${l.prize_won ? ` · 🪙 ${num(l.prize_won)}` : ''}</b></div>`).join('');
+      const isKO = t.format === 'knockout';
+      const lb = (t.leaders || []).slice(0, 5).map((l, i) => `<div><span>${i + 1}. ${esc(l.name)}</span><b>${isKO ? (l.rank ? `#${l.rank}` : `${num(l.wins)} জয়`) : `${num(l.score)} প. (${num(l.wins)} জয়)`}${l.prize_won ? ` · 🪙 ${num(l.prize_won)}` : ''}</b></div>`).join('');
+      const ms = isKO ? (t.matches || []) : [];
+      const maxR = ms.reduce((a, m) => m.round > a ? m.round : a, 1);
+      const koHtml = ms.length ? `<div style="border-top:1px solid #ffffff1c;padding-top:8px;display:flex;flex-direction:column;gap:5px;font-size:12px">
+        <b style="color:#fde68a">⚔️ ব্র্যাকেট ম্যাচ কনসোল (${ms.length})</b>
+        ${ms.map(m => {
+          const openM = m.status === 'checkin' || m.status === 'playing' || (m.status === 'pending' && m.p1_uid && m.p2_uid);
+          const p1t = m.p1_name ? `${esc(m.p1_name)}${m.p1_ready ? ' ✓' : ''}` : 'TBD';
+          const p2t = m.p2_name ? `${esc(m.p2_name)}${m.p2_ready ? ' ✓' : ''}` : 'BYE';
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 8px;border-radius:8px;background:#ffffff0d">
+            <span><b>${tmRoundName(m.round, maxR)} #${m.slot}:</b> ${p1t} vs ${p2t} · <code>${esc(m.room_code || '')}</code> <span class="pill ${m.status === 'playing' || m.status === 'checkin' ? 'ok' : ''}">${TM_ST[m.status] || m.status}</span></span>
+            ${openM ? `<span style="display:flex;gap:4px">
+              <button style="padding:3px 7px;font-size:11px" data-fw-m="${esc(m.id)}" data-fw-u="${esc(m.p1_uid)}">W: ${esc((m.p1_name || 'P1').slice(0, 8))}</button>
+              <button style="padding:3px 7px;font-size:11px" data-fw-m="${esc(m.id)}" data-fw-u="${esc(m.p2_uid)}">W: ${esc((m.p2_name || 'P2').slice(0, 8))}</button>
+            </span>` : (m.winner_uid ? `<b style="color:#6ee7b7">🏆 ${esc(m.winner_uid === m.p1_uid ? (m.p1_name || 'P1') : (m.p2_name || 'P2'))}</b>` : '')}
+          </div>`;
+        }).join('')}
+      </div>` : '';
       return `<div class="card glass" style="padding:14px;display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <div><b>🏆 ${esc(t.title)}</b> <span class="pill ${t.status === 'live' ? 'ok' : ''}">${TR_ST[t.status] || t.status}</span></div>
+          <div><b>🏆 ${esc(t.title)}</b> <span class="pill">${isKO ? 'নকআউট' : 'লিডারবোর্ড'}</span> <span class="pill ${t.status === 'live' ? 'ok' : ''}">${TR_ST[t.status] || t.status}</span></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            ${!closed ? `<button data-ed-tr="${esc(t.id)}">এডিট</button>` : ''}
+            ${!closed && !t.bracket_locked ? `<button data-ed-tr="${esc(t.id)}">এডিট</button>` : ''}
             ${t.status === 'draft' ? `<button data-st-tr="${esc(t.id)}" data-st="open">Open করো</button>` : ''}
-            ${(t.status === 'draft' || t.status === 'open') ? `<button class="primary" data-st-tr="${esc(t.id)}" data-st="live">Live করো</button>` : ''}
+            ${isKO && (t.status === 'draft' || t.status === 'open') && !t.bracket_locked ? `<button class="primary" data-ko-start="${esc(t.id)}">⚡ ব্র্যাকেট শুরু</button>` : ''}
+            ${!isKO && (t.status === 'draft' || t.status === 'open') ? `<button class="primary" data-st-tr="${esc(t.id)}" data-st="live">Live করো</button>` : ''}
             ${!closed ? `<button class="primary" data-fin-tr="${esc(t.id)}">🏁 শেষ ও পুরস্কার দাও</button><button data-can-tr="${esc(t.id)}">বাতিল ও রিফান্ড</button>` : ''}
           </div>
         </div>
-        <small>মোড: ${TR_MODE[t.mode] || t.mode} · এন্ট্রি ফি: 🪙 ${num(t.entry_fee)} · প্রাইজ পুল: 🪙 ${num(t.prize_pool)} (${esc((t.prize_split || []).join('/'))}%) · খেলোয়াড়: ${num(t.joined_count)}/${num(t.max_players)} · ফি সংগ্রহ: 🪙 ${num(t.fees_collected)}</small>
+        <small>মোড: ${TR_MODE[t.mode] || t.mode} · এন্ট্রি ফি: 🪙 ${num(t.entry_fee)} · প্রাইজ পুল: 🪙 ${num(t.prize_pool)} (${esc((t.prize_split || []).join('/'))}%) · খেলোয়াড়: ${num(t.joined_count)}/${num(t.max_players)} · ফি সংগ্রহ: 🪙 ${num(t.fees_collected)}${isKO ? ` · রাউন্ড: ${num(t.round_minutes || 30)}মিঃ · চেক-ইন: ${num(t.checkin_minutes || 5)}মিঃ` : ''}</small>
         <small class="muted">সময়: ${new Date(t.starts_at).toLocaleString(loc())} → ${new Date(t.ends_at).toLocaleString(loc())}</small>
+        ${koHtml}
         ${lb ? `<div style="border-top:1px solid #ffffff1c;padding-top:6px;font-size:12px;display:flex;flex-direction:column;gap:3px">${lb}</div>` : ''}
       </div>`;
     }).join('') || '<p class="hint">এখন কোনো টুর্নামেন্ট নেই। "+ নতুন টুর্নামেন্ট" চেপে তৈরি করো।</p>';
@@ -1539,6 +1569,18 @@ async function loadTournaments() {
     box.querySelectorAll('[data-st-tr]').forEach(b => b.onclick = async () => {
       await rpc('admin_set_tournament_status', { p_id: b.dataset.stTr, p_status: b.dataset.st });
       toast('স্ট্যাটাস আপডেট হয়েছে'); loadTournaments();
+    });
+    box.querySelectorAll('[data-ko-start]').forEach(b => b.onclick = async () => {
+      if (!confirm('জয়েন করা প্লেয়ারদের শাফল করে অফিশিয়াল নকআউট ব্র্যাকেট তৈরি করবে?')) return;
+      const res = await rpc('admin_start_knockout', { p_id: b.dataset.koStart });
+      toast(res.ok ? `ব্র্যাকেট তৈরি হয়েছে! (${num(res.players)} জন, ${num(res.rounds)} রাউন্ড)` : ('হয়নি: ' + (res.reason || '')), !res.ok);
+      loadTournaments();
+    });
+    box.querySelectorAll('[data-fw-m]').forEach(b => b.onclick = async () => {
+      if (!confirm('এই প্লেয়ারকে Force Win দিয়ে পরের রাউন্ডে পাঠাবে?')) return;
+      const res = await rpc('admin_force_match_winner', { p_match_id: b.dataset.fwM, p_winner_uid: b.dataset.fwU, p_note: 'admin_force' });
+      toast(res.ok ? 'বিজয়ী সেট করা হয়েছে!' : ('হয়নি: ' + (res.reason || '')), !res.ok);
+      loadTournaments();
     });
     box.querySelectorAll('[data-fin-tr]').forEach(b => b.onclick = async () => {
       if (!confirm('টুর্নামেন্ট শেষ করে টপ-৩-কে প্রাইজ কয়েন দিয়ে দেবে?')) return;
@@ -1558,33 +1600,57 @@ function editTournament(t) {
   const isNew = !t;
   const now = new Date();
   const toLocal = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  const x = t || { id: null, title: '', mode: 'any', entry_fee: 50, prize_pool: 1000, prize_split: [50, 30, 20], max_players: 32, starts_at: now.toISOString(), ends_at: new Date(now.getTime() + 864e5).toISOString(), status: 'open' };
+  const x = t || { id: null, title: '', format: 'knockout', mode: '1v1', entry_fee: 50, prize_pool: 1000, prize_split: [50, 30, 20], max_players: 8, bracket_size: 8, min_players: 4, round_minutes: 30, checkin_minutes: 5, third_place: true, starts_at: new Date(now.getTime() + 3600e3).toISOString(), ends_at: new Date(now.getTime() + 864e5).toISOString(), status: 'open' };
   modal(`<h3>${isNew ? 'নতুন টুর্নামেন্ট' : 'টুর্নামেন্ট এডিট'}</h3>
     <label>নাম<input id="mt-title" value="${esc(x.title)}" placeholder="যেমন: শুক্রবারের মেগা কাপ"></label>
-    <label>মোড<select id="mt-mode">${Object.entries(TR_MODE).map(([k, v]) => `<option value="${k}" ${k === x.mode ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label>ফরম্যাট<select id="mt-fmt">${Object.entries(TR_FMT).map(([k, v]) => `<option value="${k}" ${k === (x.format || 'leaderboard') ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <div id="mt-ko-box" style="display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;background:#ffffff0d;border:1px solid #fbbf2444">
+      <label>ব্র্যাকেট সাইজ<select id="mt-bs">${[4, 8, 16, 32].map(v => `<option value="${v}" ${v === (x.bracket_size || 8) ? 'selected' : ''}>${v} প্লেয়ার</option>`).join('')}</select></label>
+      <label>সর্বনিম্ন প্লেয়ার (কম হলে অটো রিফান্ড)<input id="mt-min" type="number" min="2" max="32" value="${x.min_players || 4}"></label>
+      <label>প্রতি রাউন্ডের সময় (মিনিট)<input id="mt-rmin" type="number" min="5" max="1440" value="${x.round_minutes || 30}"></label>
+      <label>চেক-ইন টাইম / Walkover (মিনিট)<input id="mt-cmin" type="number" min="1" max="60" value="${x.checkin_minutes || 5}"></label>
+      <label style="flex-direction:row;align-items:center;gap:8px"><input id="mt-t3" type="checkbox" ${x.third_place !== false ? 'checked' : ''} style="width:auto"> ৩য় স্থান প্লে-অফ ম্যাচ চালু</label>
+    </div>
+    <label id="mt-mode-lbl">মোড<select id="mt-mode">${Object.entries(TR_MODE).map(([k, v]) => `<option value="${k}" ${k === x.mode ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label>এন্ট্রি ফি (কয়েন, ০ = ফ্রি)<input id="mt-fee" type="number" min="0" max="100000" value="${x.entry_fee}"></label>
     <label>প্রাইজ পুল (কয়েন)<input id="mt-prize" type="number" min="0" max="10000000" value="${x.prize_pool}"></label>
     <label>প্রাইজ ভাগ % (১ম,২য়,৩য়)<input id="mt-split" value="${esc((x.prize_split || [50, 30, 20]).join(','))}"></label>
-    <label>সর্বোচ্চ খেলোয়াড়<input id="mt-max" type="number" min="2" max="1000" value="${x.max_players}"></label>
-    <label>শুরুর সময়<input id="mt-s" type="datetime-local" value="${toLocal(new Date(x.starts_at))}"></label>
+    <label id="mt-max-lbl">সর্বোচ্চ খেলোয়াড়<input id="mt-max" type="number" min="2" max="1000" value="${x.max_players}"></label>
+    <label>শুরুর সময় (রেজিস্ট্রেশন শেষ)<input id="mt-s" type="datetime-local" value="${toLocal(new Date(x.starts_at))}"></label>
     <label>শেষের সময়<input id="mt-e" type="datetime-local" value="${toLocal(new Date(x.ends_at))}"></label>
     <label>স্ট্যাটাস<select id="mt-st"><option value="draft" ${x.status === 'draft' ? 'selected' : ''}>ড্রাফট</option><option value="open" ${x.status === 'open' ? 'selected' : ''}>খোলা (Open)</option><option value="live" ${x.status === 'live' ? 'selected' : ''}>লাইভ (Live)</option></select></label>
     <div class="acts"><button id="mt-x">বাতিল</button><button class="primary" id="mt-ok">সেভ</button></div>`, m => {
+    const syncFmt = () => {
+      const ko = m.querySelector('#mt-fmt').value === 'knockout';
+      m.querySelector('#mt-ko-box').style.display = ko ? 'flex' : 'none';
+      m.querySelector('#mt-mode-lbl').style.display = ko ? 'none' : '';
+      m.querySelector('#mt-max-lbl').style.display = ko ? 'none' : '';
+    };
+    m.querySelector('#mt-fmt').onchange = syncFmt;
+    syncFmt();
     m.querySelector('#mt-x').onclick = closeModal;
     m.querySelector('#mt-ok').onclick = async () => {
       const split = m.querySelector('#mt-split').value.split(',').map(v => Math.max(0, +v.trim() || 0)).filter((_, i) => i < 10);
+      const fmt = m.querySelector('#mt-fmt').value;
+      const bs = +m.querySelector('#mt-bs').value || 8;
       try {
         const res = await rpc('admin_save_tournament', {
           p_id: x.id || null,
           p_title: m.querySelector('#mt-title').value.trim(),
-          p_mode: m.querySelector('#mt-mode').value,
+          p_mode: fmt === 'knockout' ? '1v1' : m.querySelector('#mt-mode').value,
           p_entry_fee: +m.querySelector('#mt-fee').value,
           p_prize_pool: +m.querySelector('#mt-prize').value,
           p_prize_split: split.length ? split : [50, 30, 20],
-          p_max_players: +m.querySelector('#mt-max').value,
+          p_max_players: fmt === 'knockout' ? bs : +m.querySelector('#mt-max').value,
           p_starts_at: new Date(m.querySelector('#mt-s').value).toISOString(),
           p_ends_at: new Date(m.querySelector('#mt-e').value).toISOString(),
           p_status: m.querySelector('#mt-st').value,
+          p_format: fmt,
+          p_bracket_size: bs,
+          p_min_players: +m.querySelector('#mt-min').value || 4,
+          p_round_minutes: +m.querySelector('#mt-rmin').value || 30,
+          p_checkin_minutes: +m.querySelector('#mt-cmin').value || 5,
+          p_third_place: !!m.querySelector('#mt-t3').checked,
         });
         if (!res.ok) { toast('ভুল তথ্য: ' + res.reason, true); return; }
         closeModal(); toast('টুর্নামেন্ট সেভ হয়েছে'); loadTournaments();
