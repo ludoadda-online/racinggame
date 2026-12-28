@@ -1235,6 +1235,11 @@ export default {
   "🏆 ব্র্যাকেট ম্যাচ জিতেছ! পরের রাউন্ডে এগিয়ে গেছ!": "🏆 You won! Advanced to the next round!",
   "ম্যাচ শেষ — টুর্নামেন্ট ব্র্যাকেটে ফলাফল দেখো।": "Match ended — check the bracket for results.",
   "মিঃ/রাউন্ড": "min/round",
+  // v109: floating knockout countdown banner
+  "ঢোকো": "Enter",
+  "রাউন্ড বাকি": "Round left",
+  "চেক-ইন বাকি:": "Check-in:",
+  "প্রতিপক্ষ": "Opponent",
 };
 
 // whole patterns, tried before single phrases (for word order Bangla and English don't share)

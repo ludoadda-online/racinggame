@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap">
-<link rel="stylesheet" href="style.css?v=107">
+<link rel="stylesheet" href="style.css?v=109">
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" focusable="false">
@@ -238,6 +238,13 @@
 </aside>
 <div class="bg-blobs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div id="app">
+  <!-- v109: Floating live knockout match countdown banner -->
+  <div class="ko-float hidden" id="ko-float" role="status">
+    <span class="ko-f-dot"></span>
+    <span class="ko-f-tx" id="ko-f-tx"></span>
+    <b class="ko-f-cd" id="ko-f-cd" data-no-tr></b>
+    <button type="button" class="ko-f-btn" id="ko-f-btn">ঢোকো</button>
+  </div>
 
   <!-- home -->
   <section id="scr-home" class="screen home v37">
@@ -735,6 +742,6 @@
   <div class="netbar hidden" id="netbar"></div>
 </div>
 <script src="vendor/peerjs.min.js"></script>
-<script type="module" src="src/app.js?v=107"></script>
+<script type="module" src="src/app.js?v=109"></script>
 </body>
 </html>

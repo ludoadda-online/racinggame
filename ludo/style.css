@@ -2564,3 +2564,32 @@ html.rtl .v100-card { text-align: right; }
 .ko-m-st.checkin, .ko-m-st.playing { background: #dc2626; }
 .ko-m-st.done, .ko-m-st.walkover, .ko-m-st.bye { background: #059669; }
 .ko-fmt { color: #67e8f9 !important; border-color: rgba(103,232,249,.4) !important; background: rgba(6,182,212,.14) !important; }
+
+/* ---------- v109: Live second-by-second countdown + floating match banner (WebView-safe) ---------- */
+.ko-cd-live { font-variant-numeric: tabular-nums; font-weight: 900; color: #fde047; letter-spacing: .02em; }
+.ko-cd-live.urgent { color: #fda4af; animation: v103LiveDot .75s ease-in-out infinite; }
+.ko-float {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  top: calc(70px + var(--safe-t, 0px));
+  z-index: 25; display: flex; align-items: center; gap: 8px;
+  max-width: min(420px, 94vw); width: max-content;
+  padding: 6px 8px 6px 12px; border-radius: 999px;
+  background: linear-gradient(135deg, rgba(127,29,29,.96), rgba(30,15,68,.97));
+  border: 1.5px solid #fbbf24;
+  box-shadow: 0 8px 20px rgba(0,0,0,.55);
+  color: #fff; font-size: 12.5px; font-weight: 800;
+}
+body.has-banner .ko-float { top: calc(var(--banner-h, 60px) + 64px + var(--safe-t, 0px)); }
+body.ingame .ko-float { top: calc(56px + var(--safe-t, 0px)); padding: 4px 12px; font-size: 12px; }
+body.has-banner.ingame .ko-float { top: calc(var(--banner-h, 60px) + 56px + var(--safe-t, 0px)); }
+.ko-f-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff3b5c; flex-shrink: 0; animation: v103LiveDot .9s ease-in-out infinite; }
+.ko-f-tx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; color: #fef3c7; }
+.ko-f-cd { font-variant-numeric: tabular-nums; font-size: 13px; color: #fde047; flex-shrink: 0; letter-spacing: .03em; }
+.ko-f-cd.urgent { color: #fda4af; }
+.ko-f-btn {
+  border: 0; border-radius: 999px; padding: 5px 12px; flex-shrink: 0;
+  font-size: 12px; font-weight: 900; cursor: pointer;
+  background: linear-gradient(180deg, #fde047, #f59e0b); color: #3b1c00;
+  box-shadow: 0 2px 0 #92400e;
+}
+.ko-f-btn:active { transform: translateY(1px); }
