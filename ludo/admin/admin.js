@@ -2,10 +2,10 @@
 // in Supabase (Authentication > Users), and works only for accounts listed in
 // the admins table. The database itself checks every change (row level
 // security), so this page can be public without risk.
-import { CONFIG, cloudConfigured } from '../src/config.js?v=109';
-import { Board, PAL } from '../src/board.js?v=109';
-import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=109';
-import { startLang, loc, tr } from './i18n.js?v=109';
+import { CONFIG, cloudConfigured } from '../src/config.js?v=110';
+import { Board, PAL } from '../src/board.js?v=110';
+import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=110';
+import { startLang, loc, tr } from './i18n.js?v=110';
 // v55: English by default, Bangla by the switch in the top bar
 await startLang();
 
@@ -160,7 +160,7 @@ function countUp(el, to, fmt = num) {
 async function boot() {
   if (!cloudConfigured()) { $('#setup').classList.remove('hidden'); $$('#login-form input, #btn-login').forEach(e => { e.disabled = true; }); return; }
   $('#btn-login').disabled = true;
-  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../vendor/supabase.min.js?v=109'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../vendor/supabase.min.js?v=110'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
   sb = globalThis.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { storageKey: 'ludo-admin', persistSession: true, autoRefreshToken: true } });
   const { data: { session } } = await sb.auth.getSession();
   $('#btn-login').disabled = false;
@@ -548,9 +548,10 @@ async function openPlayer(id) {
     <div class="box"><b>কয়েন বাড়াও বা কমাও</b>
       <div class="row2"><label>কত (কমাতে মাইনাস, যেমন -100)<input id="pp-delta" type="number" step="1"></label><label>কারণ<input id="pp-reason" maxlength="120" placeholder="যেমন: প্রতিযোগিতার পুরস্কার"></label></div>
       <div class="acts"><button class="primary" id="pp-apply">কয়েন বদলাও</button></div></div>
-    <div class="box"><b>শুধু এই খেলোয়াড়কে খবর পাঠাও</b>
+    <div class="box"><b>শুধু এই খেলোয়াড়কে খবর ও পুশ পাঠাও</b>
       <label>শিরোনাম<input id="pp-nt-title" maxlength="80"></label><label>লেখা<textarea id="pp-nt-body" maxlength="400" rows="2"></textarea></label>
-      <div class="acts"><button id="pp-nt-send">খবর পাঠাও</button></div></div>
+      <label class="chk" style="margin-top:4px"><input type="checkbox" id="pp-nt-push" checked> Android + Browser নেটিভ পুশও পাঠাও</label>
+      <div class="acts"><button class="primary" id="pp-nt-send">খবর পাঠাও</button></div></div>
     <div class="acts"><button class="${p.banned ? 'good' : 'danger'}" id="pp-ban">${p.banned ? 'নিষেধ তুলে নাও' : 'নিষেধ করো'}</button></div>
     <div class="box del-box"><b>খেলোয়াড় মুছে ফেলো</b>
       <p class="hint">একাউন্ট, কয়েন, কয়েনের খাতা, খেলা, বন্ধু আর কেনাকাটার হিসাব সব মুছে যাবে। এটা আর ফেরানো যাবে না। শুধু খেলা আটকাতে চাইলে নিষেধ করাই যথেষ্ট।</p>
@@ -572,8 +573,15 @@ async function openPlayer(id) {
       const title = c.querySelector('#pp-nt-title').value.trim(), body = c.querySelector('#pp-nt-body').value.trim();
       if (!title) { toast('শিরোনাম লেখো', true); return; }
       if (!await askA(`${raw(p.name)}-কে এই খবর পাঠাবে?\n\n${raw(title)}\n${raw(body)}`)) return;
-      try { await rpc('admin_notify', { p_user: p.id, p_title: title, p_body: body, p_kind: 'admin' }); } catch { return; }
-      toast('খবর পাঠানো হয়েছে'); c.querySelector('#pp-nt-title').value = ''; c.querySelector('#pp-nt-body').value = '';
+      let nid = null;
+      try { nid = await rpc('admin_notify', { p_user: p.id, p_title: title, p_body: body, p_kind: 'admin' }); } catch { return; }
+      let msg = 'খবর পাঠানো হয়েছে';
+      if (c.querySelector('#pp-nt-push').checked) {
+        const { data, error } = await sb.functions.invoke('send-push', { body: { user_id: p.id, title, body, kind: 'admin', segment: 'one', channel: 'both', route: 'notes' } });
+        if (!error && nid) rpc('admin_notify_push', { p_id: nid, p_sent: (data && data.sent) || 0, p_failed: (data && data.failed) || 0, p_segment: 'one', p_web_sent: (data && data.web_sent) || 0, p_web_failed: (data && data.web_failed) || 0, p_channel: 'both' }).catch(() => {});
+        if (data && (data.sent || data.web_sent)) msg += ` (Android: ${num(data.sent || 0)}, Browser: ${num(data.web_sent || 0)})`;
+      }
+      toast(msg); c.querySelector('#pp-nt-title').value = ''; c.querySelector('#pp-nt-body').value = '';
     };
     // v86: delete for good: the admin types the player's code, then confirms once more
     const delIn = c.querySelector('#pp-del-code'), delBtn = c.querySelector('#pp-del');
@@ -729,10 +737,15 @@ async function loadEvents() {
     const live = e.active && new Date(e.starts_at) <= now && new Date(e.ends_at) > now;
     return `<div class="item" data-id="${e.id}" style="--i:${i}"><span class="em">${esc(e.emoji)}</span><span class="tx"><b><bdi data-no-tr>${esc(e.title)}</bdi> ${live ? '<span class="pill playing">এখন চলছে</span>' : e.active ? '' : '<span class="pill">বন্ধ</span>'}</b>
       <small><bdi data-no-tr>${esc(e.body)}</bdi></small><small>${when(e.starts_at)} থেকে ${when(e.ends_at)} · কয়েন ${num(e.coin_multiplier)}× · ডেইলি +${num(e.daily_bonus_extra)}</small></span>
-      <span class="acts"><button class="small ed">বদলাও</button><button class="small danger del">মুছে ফেলো</button></span></div>`;
+      <span class="acts"><button class="small push-ev">📲 পুশ</button><button class="small ed">বদলাও</button><button class="small danger del">মুছে ফেলো</button></span></div>`;
   }).join('') : '<p class="hint">কোনো ইভেন্ট নেই।</p>';
   $$('#event-list .item').forEach(it => {
     const e = list.find(x => String(x.id) === it.dataset.id);
+    it.querySelector('.push-ev').onclick = () => openPushPrefill({
+      kind: 'event', route: 'online', segment: 'all',
+      title: `${e.emoji || '🎉'} ${e.title}`,
+      body: e.body || `খেলায় ${e.coin_multiplier}× কয়েন চলছে! এখনই খেলো।`,
+    });
     it.querySelector('.ed').onclick = () => editEvent(e);
     it.querySelector('.del').onclick = async () => { if (!await askA(`"${raw(e.title)}" মুছে ফেলবে?`)) return; await q(sb.from('events').delete().eq('id', e.id)); toast('মুছে ফেলা হয়েছে'); loadEvents(); };
   });
@@ -764,7 +777,15 @@ function editEvent(e) {
       if (new Date(row.ends_at) <= new Date(row.starts_at)) { toast('শেষের সময় শুরুর পরে হতে হবে', true); return; }
       try { e ? await q(sb.from('events').update(row).eq('id', e.id)) : await q(sb.from('events').insert(row)); } catch { return; }
       const ntr = {}; for (const [l, x] of Object.entries(row.tr)) ntr[l] = { title: `${row.emoji} ${x.title}`, body: x.body || '' };
-      if (c.querySelector('#ev-notify').checked) await rpc('admin_notify', { p_user: null, p_title: `${row.emoji} ${row.title}`, p_body: row.body, p_kind: 'event', p_tr: ntr }).catch(() => {});
+      if (c.querySelector('#ev-notify').checked) {
+        const nid = await rpc('admin_notify', { p_user: null, p_title: `${row.emoji} ${row.title}`, p_body: row.body, p_kind: 'event', p_tr: ntr }).catch(() => null);
+        if (nid) {
+          sb.functions.invoke('send-push', { body: { title: `${row.emoji} ${row.title}`, body: row.body, kind: 'event', segment: 'all', channel: 'both', route: 'online', tr: ntr } })
+            .then(({ data, error }) => {
+              if (!error) rpc('admin_notify_push', { p_id: nid, p_sent: (data && data.sent) || 0, p_failed: (data && data.failed) || 0, p_segment: 'all', p_web_sent: (data && data.web_sent) || 0, p_web_failed: (data && data.web_failed) || 0, p_channel: 'both' }).catch(() => {});
+            }).catch(() => {});
+        }
+      }
       toast('সেভ হয়েছে'); closeModal(); loadEvents();
     };
   });
@@ -813,9 +834,14 @@ async function loadOffers() {
   el.innerHTML = list.map((o, i) => packCard(o, i).replace('</div>', '') + `<span class="pk-acts">
       <label class="toggle" title="দোকানে দেখাবে কিনা"><input type="checkbox" class="on" ${o.active ? 'checked' : ''}><i></i></label>
       <button class="mv" data-d="-1" title="আগে আনো" ${i === 0 ? 'disabled' : ''}>↑</button><button class="mv" data-d="1" title="পরে নাও" ${i === list.length - 1 ? 'disabled' : ''}>↓</button>
-      <button class="ed">বদলাও</button><button class="danger del">মুছো</button></span></div>`).join('');
+      <button class="push-of" title="অফার পুশ পাঠাও">📲 পুশ</button><button class="ed">বদলাও</button><button class="danger del">মুছো</button></span></div>`).join('');
   [...el.children].forEach((card, i) => {
     const o = list[i];
+    card.querySelector('.push-of').onclick = () => openPushPrefill({
+      kind: 'offer', route: 'shop', segment: 'all',
+      title: `🏷️ ${o.title || `${num(o.coins)} কয়েন প্যাক`}${o.badge ? ` · ${o.badge}` : ''}`,
+      body: `${num(o.coins)}${o.bonus > 0 ? ` + ${num(o.bonus)} বোনাস` : ''} কয়েন মাত্র ৳${num(o.price_tk)}! সীমিত সময়ের অফার।`,
+    });
     card.querySelector('.ed').onclick = () => editOffer(o);
     card.querySelector('.on').onchange = async e => {
       try { await q(sb.from('offers').update({ active: e.target.checked }).eq('id', o.id)); } catch { e.target.checked = !e.target.checked; return; }
@@ -926,10 +952,17 @@ async function loadPopups() {
       <b><bdi data-no-tr>${esc(p.title)}</bdi> ${p.badge ? `<span class="pill vio">${esc(p.badge)}</span>` : ''} ${st}</b>
       <small>বোতাম: ${esc(p.cta || POP_CTA[p.action])} → ${esc(POP_ACTIONS[p.action] || '')}${p.product_id ? ' (' + esc(p.product_id) + ')' : ''} · ${esc(POP_SHOW[p.show_mode] || '')} · ক্রম ${num(p.sort)}</small>
       <small>${when(p.starts_at)} থেকে${p.ends_at ? ' ' + when(p.ends_at) + ' পর্যন্ত' : ', শেষের তারিখ নেই'}</small></span>
-      <span class="acts"><label class="toggle" title="চালু বা বন্ধ"><input type="checkbox" class="on" ${p.active ? 'checked' : ''}><i></i></label><button class="small ed">বদলাও</button><button class="small danger del">মুছে ফেলো</button></span></div>`;
+      <span class="acts"><label class="toggle" title="চালু বা বন্ধ"><input type="checkbox" class="on" ${p.active ? 'checked' : ''}><i></i></label><button class="small push-pop">📲 পুশ</button><button class="small ed">বদলাও</button><button class="small danger del">মুছে ফেলো</button></span></div>`;
   }).join('') : '<p class="hint">কোনো পপআপ নেই। "নতুন পপআপ" চেপে বানাও, যেমন "আজ দ্বিগুণ কয়েন"।</p>';
   $$('#popup-list .item').forEach(it => {
     const p = list.find(x => String(x.id) === it.dataset.id);
+    it.querySelector('.push-pop').onclick = () => openPushPrefill({
+      kind: 'offer',
+      route: p.action === 'online' ? 'online' : p.action === 'friends' ? 'friends' : p.action === 'shop' ? 'shop' : 'home',
+      segment: 'all',
+      title: `${p.emoji || '🎁'} ${p.title}`,
+      body: p.body || '',
+    });
     it.querySelector('.ed').onclick = () => editPopup(p);
     it.querySelector('.on').onchange = async e => {
       try { await q(sb.from('popups').update({ active: e.target.checked }).eq('id', p.id)); } catch { e.target.checked = !e.target.checked; return; }
@@ -989,13 +1022,44 @@ function editPopup(o) {
   });
 }
 
-// ---------------------------------------------------------------- notifications
+// ---------------------------------------------------------------- notifications & dual native push (v110)
+const NT_TPLS = {
+  tourney_new: { kind: 'tournament', route: 'tournaments', seg: 'all', title: '🏆 নতুন টুর্নামেন্ট শুরু!', body: 'এখনই জয়েন করো ও জিতে নাও দারুণ কয়েন প্রাইজ পুল!' },
+  tourney_checkin: { kind: 'tournament', route: 'tournaments', seg: 'tourney_players', title: '⏰ টুর্নামেন্ট চেক-ইন চলছে!', body: 'তোমার ম্যাচ তৈরি! সময় শেষ হওয়ার আগে এখনই রুমে ঢোকো।' },
+  offer_sale: { kind: 'offer', route: 'shop', seg: 'nobuy', title: '🏷️ স্পেশাল কয়েন অফার!', body: 'সীমিত সময়ের জন্য দারুণ বোনাস কয়েন চলছে। দোকানে দেখো!' },
+  double_coin: { kind: 'event', route: 'online', seg: 'all', title: '⚡ ডাবল কয়েন ঘণ্টা শুরু!', body: 'এখন অনলাইনে খেললেই পাচ্ছ দ্বিগুণ কয়েন!' },
+  daily_ch: { kind: 'challenge', route: 'challenges', seg: 'active_today', title: '🎯 আজকের ডেইলি চ্যালেঞ্জ বাকি!', body: 'মিশন পূরণ করে ফ্রি কয়েন ও XP ক্লেইম করো!' },
+  comeback: { kind: 'admin', route: 'home', seg: 'inactive3', title: '🎲 লুডু আড্ডা তোমায় মিস করছে!', body: 'ফিরে এসে আজকের ডেইলি বোনাস নিয়ে বন্ধুদের সাথে খেলো।' },
+};
+function openPushPrefill({ kind = 'admin', title = '', body = '', route = 'home', segment = 'all', tournament_id = '', user_code = '', channel = 'both' } = {}) {
+  show('notify');
+  $('#nt-push').checked = true;
+  $('#nt-channel').value = channel;
+  $('#nt-kind').value = kind;
+  $('#nt-route').value = route;
+  $('#nt-to').value = user_code ? 'one' : 'all';
+  if (user_code) $('#nt-code').value = user_code;
+  $('#nt-seg').value = segment;
+  $('#nt-title').value = title;
+  $('#nt-body').value = body;
+  $('#nt-code-row').classList.toggle('hidden', $('#nt-to').value !== 'one');
+  $('#nt-tid-row').classList.toggle('hidden', segment !== 'tourney_one');
+  if (tournament_id) setTimeout(() => { if ($('#nt-tid')) $('#nt-tid').value = tournament_id; }, 250);
+  ntPrev();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 $('#nt-to').onchange = () => { $('#nt-code-row').classList.toggle('hidden', $('#nt-to').value !== 'one'); ntPrev(); };
-// v49: what the notification will look like, and the push choices
+$('#nt-seg').onchange = () => { $('#nt-tid-row').classList.toggle('hidden', $('#nt-seg').value !== 'tourney_one'); };
+$$('#nt-tpls [data-tpl]').forEach(btn => btn.onclick = () => {
+  const tp = NT_TPLS[btn.dataset.tpl];
+  if (tp) openPushPrefill(tp);
+});
+// v49/v110: what the notification will look like, and the push choices
 function ntPrev() {
   const on = $('#nt-push').checked;
   $('#nt-push-opts').classList.toggle('hidden', !on);
   $('#nt-seg-row').classList.toggle('hidden', $('#nt-to').value === 'one');
+  $('#nt-tid-row').classList.toggle('hidden', $('#nt-to').value === 'one' || $('#nt-seg').value !== 'tourney_one');
   $('#nt-prev-t').textContent = $('#nt-title').value.trim() || 'শিরোনাম';
   $('#nt-prev-b').textContent = $('#nt-body').value.trim();
   const img = $('#nt-image').value.trim(), el = $('#nt-prev-img');
@@ -1015,26 +1079,68 @@ $('#notify-form').addEventListener('submit', async e => {
     user = p.id; who = raw(p.name) + '-কে';
   }
   const title = $('#nt-title').value.trim(), body = $('#nt-body').value.trim(), kind = $('#nt-kind').value;
+  const segment = user ? 'one' : $('#nt-seg').value;
+  const tid = segment === 'tourney_one' ? ($('#nt-tid').value || '') : '';
+  const channel = $('#nt-channel').value || 'both';
   if (!title) return;
+  if (segment === 'tourney_one' && !tid) { toast('একটি টুর্নামেন্ট সিলেক্ট করো', true); return; }
   const tr = readTr($('#nt-tr'));
   if (trMissing(tr).length) { toast('এই ভাষায় শিরোনামও লেখো: ' + trMissing(tr).join(', '), true); return; }
-  if (!await askA(`${who} এই খবর পাঠাবে?\n\n${raw(title)}\n${raw(body)}`)) return;
+  if (!await askA(`${who} এই পুশ/খবর পাঠাবে?\n\n${raw(title)}\n${raw(body)}`)) return;
   let nid = null;
   try { nid = await rpc('admin_notify', { p_user: user, p_title: title, p_body: body, p_kind: kind, p_tr: tr }); } catch { return; }
-  let note = 'খবর পাঠানো হয়েছে।';
+  let note = 'অ্যাপের ভেতরে খবর পাঠানো হয়েছে।';
   if ($('#nt-push').checked) {
     const image = $('#nt-image').value.trim();
-    const segment = user ? 'one' : $('#nt-seg').value;
-    const { data, error } = await sb.functions.invoke('send-push', { body: { user_id: user, title, body, kind, segment, route: $('#nt-route').value, image: okImg(image) ? image : '', tr } });
-    if (!error && nid) rpc('admin_notify_push', { p_id: nid, p_sent: (data && data.sent) || 0, p_failed: (data && data.failed) || 0, p_segment: segment }).catch(() => {});
-    note += error ? ' ফোনে পুশ যায়নি: send-push ফাংশন চালু আছে কিনা, আর Firebase-এর চাবি বসানো আছে কিনা দেখো।'
-      : ` ফোনে পুশ গেছে ${num((data && data.sent) || 0)} জনকে${data && data.failed ? `, ${num(data.failed)} জনের ফোনে যায়নি (অ্যাপ মুছে ফেলেছে হয়তো)` : ''}।`;
+    const { data, error } = await sb.functions.invoke('send-push', {
+      body: { user_id: user, title, body, kind, segment, channel, tournament_id: tid || undefined, route: $('#nt-route').value, image: okImg(image) ? image : '', tr },
+    });
+    if (!error && nid && data) {
+      rpc('admin_notify_push', {
+        p_id: nid, p_sent: data.sent || 0, p_failed: data.failed || 0, p_segment: segment,
+        p_web_sent: data.web_sent || 0, p_web_failed: data.web_failed || 0, p_channel: channel,
+      }).catch(() => {});
+    }
+    if (error) {
+      note += ' পুশ যায়নি: send-push ফাংশন ডিপ্লয় ও সিক্রেট চেক করো।';
+    } else {
+      const parts = [];
+      if (channel === 'both' || channel === 'android') {
+        parts.push(data && data.android_error ? `Android ত্রুটি: ${data.android_error}` : `Android: ${num((data && data.sent) || 0)} গেছে${data && data.failed ? ` (${num(data.failed)} যায়নি)` : ''}`);
+      }
+      if (channel === 'both' || channel === 'web') {
+        parts.push(data && data.web_error ? `Browser ত্রুটি: ${data.web_error}` : `Browser: ${num((data && data.web_sent) || 0)} গেছে${data && data.web_failed ? ` (${num(data.web_failed)} যায়নি)` : ''}`);
+      }
+      note += ' ' + parts.join(' · ') + '।';
+    }
   }
   $('#nt-msg').textContent = note;
   toast('পাঠানো হয়েছে');
   $('#nt-title').value = ''; $('#nt-body').value = ''; $('#nt-image').value = ''; $$('#nt-tr [data-tr-l]').forEach(i => { i.value = ''; }); trCount($('#nt-tr .tr-box')); ntPrev();
-  loadSent();
+  loadNotify();
 });
+async function loadNotify() {
+  loadSent();
+  try {
+    const st = await rpc('admin_push_stats');
+    kpis($('#nt-kpis'), [
+      [st.android_tokens, 'Android ডিভাইস (FCM)', 'notify', '#22c87a', '#0ea5a0'],
+      [st.web_subs, 'Browser সাবস্ক্রাইবার', 'pulse', '#38bdf8', '#2563eb'],
+      [(st.offers_on_android || 0) + (st.offers_on_web || 0), 'অফার চালু (মোট)', 'offers', '#ffb020', '#ff6a3d'],
+      [st.tourney_players, 'টুর্নামেন্ট প্লেয়ার', 'tournaments', '#a855f7', '#6d28d9'],
+    ]);
+    const sel = $('#nt-tid');
+    const prevVal = sel.value;
+    const ots = st.open_tournaments || [];
+    sel.innerHTML = ots.length
+      ? ots.map(t => `<option value="${esc(t.id)}">${esc(t.title)} (${t.status === 'live' ? 'লাইভ' : 'খোলা'} · ${num(t.joined)} জন)</option>`).join('')
+      : '<option value="">কোনো চালু টুর্নামেন্ট নেই</option>';
+    if (prevVal && ots.some(t => t.id === prevVal)) sel.value = prevVal;
+    if (!st.vapid_ready) {
+      $('#nt-msg').textContent = 'টিপস: Browser Web Push চালু করতে Supabase Secret (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY) ও Settings-এ web_push_vapid_public বসাও।';
+    }
+  } catch {}
+}
 // ---------------------------------------------------------------- v55: history of gifts and of news sent
 let histView = 'gifts', giftOff = 0, histT = 0;
 const KIND_BN = { dice: 'ছক্কার সাজ', token: 'ঘুটি', frame: 'ফ্রেম', pack: 'প্যাক', throws: 'ছোড়ার প্যাক' };
@@ -1060,12 +1166,13 @@ async function loadGifts(more = false) {
 async function loadSentHistory() {
   const list = await rpc('admin_sent_history', { p_limit: 120 });
   const qq = $('#hist-q').value.trim().toLowerCase();
-  const KN = { admin: 'সাধারণ খবর', event: 'ইভেন্ট', offer: 'অফার' };
+  const KN = { admin: 'সাধারণ খবর', event: 'ইভেন্ট', offer: 'অফার', tournament: 'টুর্নামেন্ট', challenge: 'ডেইলি চ্যালেঞ্জ' };
+  const K_IC = { offer: '🏷️', event: '🎉', tournament: '🏆', challenge: '🎯', admin: '📣' };
   const rows = (list || []).filter(n => !qq || [n.title, n.body, n.to_name, n.to_code].some(x => String(x || '').toLowerCase().includes(qq)));
-  $('#hist-sent-list').innerHTML = rows.length ? rows.map(n => `<div class="item"><span class="em">${n.kind === 'offer' ? '🏷️' : n.kind === 'event' ? '🎉' : '📣'}</span><span class="tx">
+  $('#hist-sent-list').innerHTML = rows.length ? rows.map(n => `<div class="item"><span class="em">${K_IC[n.kind] || '📣'}</span><span class="tx">
       <b><bdi data-no-tr>${esc(n.title)}</bdi></b><small><bdi data-no-tr>${esc(n.body || '')}</bdi></small>
       <small>${esc(KN[n.kind] || n.kind)}${n.tr && Object.keys(n.tr).length ? ` · <span data-no-tr>🌐 ${Object.keys(n.tr).map(x => x.toUpperCase()).join(' ')}</span>` : ''} · ${n.user_id ? 'একজনকে: ' + esc(n.to_name || '') + (n.to_code ? ' (' + esc(n.to_code) + ')' : '') : 'সবাইকে'} · ${when(n.created_at)}</small>
-      ${n.push ? `<small class="push-st">📲 ফোনে পুশ: ${num(n.push.sent || 0)} জনের কাছে গেছে${n.push.failed ? `, ${num(n.push.failed)} জনের ফোনে যায়নি` : ''}</small>` : '<small class="hint">শুধু অ্যাপের ভেতরে খবর, ফোনে পুশ না</small>'}</span></div>`).join('')
+      ${n.push ? `<small class="push-st">📲 Android: ${num(n.push.sent || 0)} গেছে${n.push.failed ? ` (${num(n.push.failed)} ব্যর্থ)` : ''}${(n.push.web_sent || n.push.web_failed) ? ` · 🌐 Browser: ${num(n.push.web_sent || 0)} গেছে${n.push.web_failed ? ` (${num(n.push.web_failed)} ব্যর্থ)` : ''}` : ''}</small>` : '<small class="hint">শুধু অ্যাপের ভেতরে খবর, পুশ না</small>'}</span></div>`).join('')
     : `<p class="hint">${qq ? 'এই খোঁজে কিছু নেই।' : 'এখনো কোনো খবর পাঠানো হয়নি।'}</p>`;
 }
 function loadHistory() {
@@ -1081,7 +1188,7 @@ LOAD.history = loadHistory;
 
 async function loadSent() {
   const all = await q(sb.from('notifications').select('*').neq('kind', 'invite').order('id', { ascending: false }).limit(60));
-  const list = all.filter(n => ['admin', 'event', 'offer'].includes(n.kind)).slice(0, 30);
+  const list = all.filter(n => ['admin', 'event', 'offer', 'tournament', 'challenge'].includes(n.kind)).slice(0, 30);
   $('#sent-list').innerHTML = list.length ? list.map(n => `<div class="item" data-id="${n.id}"><span class="tx"><b><bdi data-no-tr>${esc(n.title)}</bdi></b><small><bdi data-no-tr>${esc(n.body)}</bdi></small><small>${n.user_id ? 'একজনকে' : 'সবাইকে'} · ${when(n.created_at)}</small></span><span class="acts"><button class="small danger">মুছে ফেলো</button></span></div>`).join('') : '<p class="hint">এখনো কিছু পাঠানো হয়নি।</p>';
   $$('#sent-list .item').forEach(it => it.querySelector('button').onclick = async () => { await q(sb.from('notifications').delete().eq('id', it.dataset.id)); loadSent(); });
 }
@@ -1092,7 +1199,7 @@ $('#btn-double-hour') && ($('#btn-double-hour').onclick = async () => {
   await q(sb.from('events').insert({ title: 'ডাবল কয়েন ঘণ্টা', body: 'এই এক ঘণ্টা খেলায় কয়েন ডাবল!', emoji: '⚡', starts_at: now.toISOString(), ends_at: new Date(now.getTime() + 3600e3).toISOString(), coin_multiplier: 2, daily_bonus_extra: 0, active: true }));
   toast('ডাবল কয়েন ঘণ্টা চালু হলো'); loadEvents();
 });
-LOAD.events = loadEvents; LOAD.offers = () => Promise.all([loadOffers(), loadPopups()]); LOAD.notify = loadSent;
+LOAD.events = loadEvents; LOAD.offers = () => Promise.all([loadOffers(), loadPopups()]); LOAD.notify = loadNotify;
 
 // ---------------------------------------------------------------- settings
 const CFG_GROUPS = [
@@ -1466,10 +1573,20 @@ async function loadChallenges() {
         <small>${CH_KIND[x.kind] || x.kind} · টার্গেট ${num(x.target)} · 🪙 ${num(x.reward_coins)} কয়েন · +${num(x.reward_xp)} XP · আজ পূরণ ${num(x.done_today)} / ক্লেইম ${num(x.claimed_today)}</small></div>
       <div style="display:flex;gap:8px;align-items:center">
         <span class="pill ${x.active ? 'ok' : ''}">${x.active ? 'চালু' : 'বন্ধ'}</span>
+        <button data-push-ch="${esc(x.id)}">📲 পুশ</button>
         <button data-ed-ch="${esc(x.id)}">এডিট</button>
         <button data-del-ch="${esc(x.id)}">মুছো</button>
       </div>
     </div>`).join('') || '<p class="hint">কোনো চ্যালেঞ্জ নেই।</p>';
+    box.querySelectorAll('[data-push-ch]').forEach(b => b.onclick = () => {
+      const ch = (r.items || []).find(i => i.id === b.dataset.pushCh);
+      if (!ch) return;
+      openPushPrefill({
+        kind: 'challenge', route: 'challenges', segment: 'all',
+        title: `🎯 আজকের চ্যালেঞ্জ: ${ch.title}`,
+        body: `মিশন পূরণ করলেই পাবে ${num(ch.reward_coins)} কয়েন ও +${num(ch.reward_xp)} XP!`,
+      });
+    });
     box.querySelectorAll('[data-ed-ch]').forEach(b => b.onclick = () => editChallenge((r.items || []).find(i => i.id === b.dataset.edCh)));
     box.querySelectorAll('[data-del-ch]').forEach(b => b.onclick = async () => {
       if (!confirm('এই চ্যালেঞ্জটি মুছে ফেলবে?')) return;
@@ -1566,6 +1683,7 @@ async function loadTournaments() {
           <div><b>🏆 ${esc(t.title)}</b> <span class="pill">${isKO ? 'নকআউট' : 'লিডারবোর্ড'}</span> <span class="pill ${t.status === 'live' ? 'ok' : ''}">${TR_ST[t.status] || t.status}</span></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             ${!closed && !t.bracket_locked ? `<button data-ed-tr="${esc(t.id)}">এডিট</button>` : ''}
+            ${!closed ? `<button data-push-tr="${esc(t.id)}">📲 পুশ</button>` : ''}
             ${t.status === 'draft' ? `<button data-st-tr="${esc(t.id)}" data-st="open">Open করো</button>` : ''}
             ${isKO && (t.status === 'draft' || t.status === 'open') && !t.bracket_locked ? `<button class="primary" data-ko-start="${esc(t.id)}">⚡ ব্র্যাকেট শুরু</button>` : ''}
             ${!isKO && (t.status === 'draft' || t.status === 'open') ? `<button class="primary" data-st-tr="${esc(t.id)}" data-st="live">Live করো</button>` : ''}
@@ -1579,6 +1697,21 @@ async function loadTournaments() {
       </div>`;
     }).join('') || '<p class="hint">এখন কোনো টুর্নামেন্ট নেই। "+ নতুন টুর্নামেন্ট" চেপে তৈরি করো।</p>';
     box.querySelectorAll('[data-open-pl]').forEach(b => b.onclick = () => openPlayer(b.dataset.openPl));
+    box.querySelectorAll('[data-push-tr]').forEach(b => b.onclick = () => {
+      const trn = (r.items || []).find(i => i.id === b.dataset.pushTr);
+      if (!trn) return;
+      const isLive = trn.status === 'live';
+      openPushPrefill({
+        kind: 'tournament',
+        route: 'tournaments',
+        segment: isLive ? 'tourney_one' : 'all',
+        tournament_id: isLive ? trn.id : '',
+        title: isLive ? `🔥 ${trn.title} লাইভ!` : `🏆 ${trn.title} — জয়েন করো!`,
+        body: isLive
+          ? `ম্যাচ শুরু হয়ে গেছে! এখনই ঢুকে খেলো ও জিতো ${num(trn.prize_pool)} কয়েন প্রাইজ পুল!`
+          : `এন্ট্রি ফি: ${trn.entry_fee > 0 ? num(trn.entry_fee) + ' কয়েন' : 'ফ্রি'} · প্রাইজ পুল: ${num(trn.prize_pool)} কয়েন! এখনই সিট বুক করো।`,
+      });
+    });
     box.querySelectorAll('[data-ed-tr]').forEach(b => b.onclick = () => editTournament((r.items || []).find(i => i.id === b.dataset.edTr)));
     box.querySelectorAll('[data-st-tr]').forEach(b => b.onclick = async () => {
       await rpc('admin_set_tournament_status', { p_id: b.dataset.stTr, p_status: b.dataset.st });

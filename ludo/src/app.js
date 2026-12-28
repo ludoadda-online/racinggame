@@ -1,26 +1,27 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=109';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=109';
-import { Board, PAL } from './board.js?v=109';
-import { sfx, sound, setSound } from './sound.js?v=109';
-import { chooseMove } from './bot.js?v=109';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=109';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=109';
-import { music } from './music.js?v=109';
-import { VoiceHost, VoiceClient } from './voice.js?v=109';
-import { cloud } from './cloud.js?v=109';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=109';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=109';
-import * as FV from './funvoice.js?v=109';
-import { CONFIG } from './config.js?v=109';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=109';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=109';
-import { fillAbout } from './about.js?v=109';
-import { probe, Door } from './match.js?v=109';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=109';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=109';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=109';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=109';
+import * as R from './rules.js?v=110';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=110';
+import { Board, PAL } from './board.js?v=110';
+import { sfx, sound, setSound } from './sound.js?v=110';
+import { chooseMove } from './bot.js?v=110';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=110';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=110';
+import { music } from './music.js?v=110';
+import { VoiceHost, VoiceClient } from './voice.js?v=110';
+import { cloud } from './cloud.js?v=110';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=110';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=110';
+import * as FV from './funvoice.js?v=110';
+import { CONFIG } from './config.js?v=110';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=110';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=110';
+import { fillAbout } from './about.js?v=110';
+import { probe, Door } from './match.js?v=110';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=110';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=110';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=110';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=110';
+import { webPush } from './webpush.js?v=110';
 
 const $ = s => document.querySelector(s);
 // 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
@@ -117,6 +118,7 @@ function overlay(id, on) {
 // A room keeps its own ?r=CODE address, as before.
 const SHEET_OPEN = {
   shop: () => openShop(), friends: () => openFriends(), profile: () => openProfile(), notes: () => openNotes(),
+  tournaments: () => openTournaments(), challenges: () => openChallenges(),
   settings: () => { renderSettings(); overlay('settings', true); },
   closet: () => C.on() ? openCloset() : cloud.enabled && !cloud.banned ? cloud.on('ready', function once() { cloud.off && cloud.off('ready', once); if (!openCloset.done) { openCloset.done = 1; openCloset(); } }) : openCloset(),
 };
@@ -2319,9 +2321,10 @@ function closeProfile() { myName(); renderProfile(); overlay('profile', false); 
 function renderSettings() {
   renderLang();
   $('#btn-ad-privacy').classList.toggle('hidden', !(ads.started && ads.privacyNeeded));   // v45: Google's consent choices, where the law needs them
-  $('#set-notif-row').classList.toggle('hidden', !pushCan());   // v50: notifications on/off, only in an app that can get them
-  $('#tog-notif').classList.toggle('on', push.on && !notifOff());
-  $('#set-push-row').classList.toggle('hidden', !(push.on && C.on() && !notifOff()));   // v49: only in the app, once notifications are allowed
+  $('#set-notif-row').classList.toggle('hidden', !pushCan());   // v50/v110: Android FCM or Browser Web Push
+  const npOn = pushActive() && !notifOff();
+  $('#tog-notif').classList.toggle('on', npOn);
+  $('#set-push-row').classList.toggle('hidden', !(npOn && C.on()));   // v49/v110: offers & events preference
   $('#tog-push').classList.toggle('on', !(cloud.profile && cloud.profile.push_offers === false));
   $('#vol-music').value = settings.musicVol; $('#vol-sfx').value = settings.sfxVol; $('#vol-voice').value = settings.voiceVol;
   document.querySelectorAll('#ov-settings input[type=range]').forEach(r => r.style.setProperty('--p', r.value * 100 + '%'));
@@ -4067,9 +4070,34 @@ let pushStarted = false;
 // v50: the player can turn notifications off (and back on) in settings; off is remembered on the phone
 const NOTIF_KEY = 'ludo:notif';
 const notifOff = () => { try { return localStorage.getItem(NOTIF_KEY) === 'off'; } catch { return false; } };
-const pushCan = () => isNativeApp() && C.on() && cloud.cfg('push_enabled', true) !== false && push.available(appInfo.info);
+const webVapid = () => String(cloud.cfg('web_push_vapid_public', '') || '').trim();
+const webPushCan = () => !isNativeApp() && C.on() && cloud.cfg('web_push_enabled', true) !== false && webPush.supported() && webVapid().length > 40;
+const pushCan = () => (isNativeApp() && C.on() && cloud.cfg('push_enabled', true) !== false && push.available(appInfo.info)) || webPushCan();
+const pushActive = () => isNativeApp() ? push.on : webPush.on;
+let webPushSwListening = false;
+function wireWebPushClick() {
+  if (webPushSwListening || isNativeApp() || !('serviceWorker' in navigator)) return;
+  webPushSwListening = true;
+  navigator.serviceWorker.addEventListener('message', e => {
+    const d = e.data;
+    if (d && d.type === 'ludo-push-open') openFromPush({ route: d.route, kind: d.kind });
+  });
+}
 async function startPush(force) {
-  if ((pushStarted && !force) || !isNativeApp() || !C.on() || cloud.cfg('push_enabled', true) === false || notifOff()) return;
+  if (!C.on() || notifOff()) return;
+  if (!isNativeApp()) {
+    wireWebPushClick();
+    if (!webPushCan()) return;
+    if (!force) {
+      await webPush.syncExisting(cloud, webVapid());
+      renderSettings();
+      return;
+    }
+    const r = await webPush.start(cloud, webVapid());
+    renderSettings();
+    return r;
+  }
+  if ((pushStarted && !force) || cloud.cfg('push_enabled', true) === false) return;
   if (!force && !(PROFILE.stats && PROFILE.stats.played > 0)) return;
   const info = await appInfo.get();
   if (!push.available(info)) return;
@@ -4082,19 +4110,34 @@ async function setNotif(on) {
   try { localStorage.setItem(NOTIF_KEY, on ? 'on' : 'off'); } catch {}
   if (on) {
     const r = await startPush(true);
-    if (r === 'denied') { try { localStorage.setItem(NOTIF_KEY, 'off'); } catch {} message('ফোন নোটিফিকেশন বন্ধ করে রেখেছে। ফোনের সেটিংস > অ্যাপ > লুডু আড্ডা > নোটিফিকেশন থেকে চালু করে আবার চেষ্টা করো।'); }
+    if (r === 'denied') {
+      try { localStorage.setItem(NOTIF_KEY, 'off'); } catch {}
+      message(isNativeApp()
+        ? 'ফোন নোটিফিকেশন বন্ধ করে রেখেছে। ফোনের সেটিংস > অ্যাপ > লুডু আড্ডা > নোটিফিকেশন থেকে চালু করে আবার চেষ্টা করো।'
+        : 'ব্রাউজার নোটিফিকেশন বন্ধ আছে। অ্যাড্রেস বারের লক/সেটিংস আইকন থেকে Allow করে আবার চেষ্টা করো।');
+    } else if (r === 'granted' && !isNativeApp()) {
+      toast('🔔 টুর্নামেন্ট ও অফার নোটিফিকেশন চালু হয়েছে!');
+    }
   } else {
-    await push.stop();
-    cloud.rpc('set_push_token', { p_token: '' }).catch(() => {});
+    if (isNativeApp()) {
+      await push.stop();
+      cloud.rpc('set_push_token', { p_token: '' }).catch(() => {});
+    } else {
+      await webPush.stop(cloud);
+    }
   }
   renderSettings();
 }
-const PUSH_ROUTES = ['shop', 'closet', 'friends', 'notes', 'profile', 'online'];
+const PUSH_ROUTES = ['shop', 'closet', 'tournaments', 'challenges', 'friends', 'notes', 'profile', 'online'];
 function openFromPush(d) {
   if (!d) return;
   if (d.room) { joinInvite(String(d.room).toUpperCase().slice(0, 5)); return; }
   const r = String(d.route || '');
-  if (PUSH_ROUTES.includes(r) && curScreen !== 'game') location.hash = '#/' + r;
+  if (PUSH_ROUTES.includes(r) && curScreen !== 'game') {
+    if (r === 'tournaments') openTournaments();
+    else if (r === 'challenges') openChallenges();
+    else location.hash = '#/' + r;
+  }
 }
 
 // v48: a newer Android app is out: say so once on the menu, never in a game, and never hold up play
@@ -4462,6 +4505,7 @@ async function enterKnockoutMatch(matchId, btn) {
     renderKoFloat();
     overlay('tournaments', false);
     if (res.role === 'host') {
+      onlineEntry = 0;
       toast(`✓ রুম ${res.room_code} তৈরি! প্রতিপক্ষ আসছে…`);
       startHost('1v1', null, res.room_code);
     } else {
@@ -4612,7 +4656,10 @@ async function openTournaments() {
     const MD = { any: 'যেকোনো মোড', '1v1': '1v1', '4p': '4P' };
     const nowMs = r.server_now ? new Date(r.server_now).getTime() : Date.now();
     const loc = V103_LOC[getLang()] || 'en-US';
-    box.innerHTML = items.map(t => {
+    const wpBar = webPushCan() && !webPush.on && !notifOff() && Notification.permission !== 'denied'
+      ? `<div class="v100-wp-bar"><button type="button" class="v100-btn" id="btn-wp-optin">🔔 ম্যাচ ও অফার অ্যালার্ট চালু করো</button></div>`
+      : '';
+    box.innerHTML = wpBar + items.map(t => {
       const me = t.my_entry;
       const canLeave = me && t.status === 'open';
       const canPlay = me && t.status === 'live';
@@ -4652,6 +4699,8 @@ async function openTournaments() {
         ${lb ? `<div class="v100-lb">${lbHead}${lb}</div>` : ''}
       </div>`;
     }).join('');
+    const wpBtn = $('#btn-wp-optin');
+    if (wpBtn) wpBtn.onclick = async () => { sfx.click(); wpBtn.disabled = true; await setNotif(true); openTournaments(); };
     box.querySelectorAll('[data-play]').forEach(btn => btn.onclick = () => { sfx.click(); trPlayNow(btn.dataset.play); });
     box.querySelectorAll('[data-kt]').forEach(btn => btn.onclick = () => { sfx.click(); KO_TAB[btn.dataset.kt] = btn.dataset.kv; openTournaments(); });
     box.querySelectorAll('[data-ko-enter]').forEach(btn => btn.onclick = () => { sfx.unlock(); sfx.click(); enterKnockoutMatch(btn.dataset.koEnter, btn); });

@@ -2593,3 +2593,7 @@ body.has-banner.ingame .ko-float { top: calc(var(--banner-h, 60px) + 56px + var(
   box-shadow: 0 2px 0 #92400e;
 }
 .ko-f-btn:active { transform: translateY(1px); }
+
+/* v110: Web Push opt-in strip inside Tournament popup */
+.v100-wp-bar { display: flex; justify-content: center; margin-bottom: 10px; }
+.v100-wp-bar .v100-btn { width: 100%; justify-content: center; background: linear-gradient(180deg, #38bdf8, #0284c7); color: #fff; font-weight: 800; border: 1px solid #7dd3fc80; }

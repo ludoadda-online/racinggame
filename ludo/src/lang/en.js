@@ -1240,6 +1240,9 @@ export default {
   "রাউন্ড বাকি": "Round left",
   "চেক-ইন বাকি:": "Check-in:",
   "প্রতিপক্ষ": "Opponent",
+  "🔔 ম্যাচ ও অফার অ্যালার্ট চালু করো": "🔔 Enable Match & Offer Alerts",
+  "🔔 টুর্নামেন্ট ও অফার নোটিফিকেশন চালু হয়েছে!": "🔔 Tournament & offer alerts enabled!",
+  "ব্রাউজার নোটিফিকেশন বন্ধ আছে। অ্যাড্রেস বারের লক/সেটিংস আইকন থেকে Allow করে আবার চেষ্টা করো।": "Browser notifications are blocked. Allow them from the address bar lock/settings icon and try again.",
 };
 
 // whole patterns, tried before single phrases (for word order Bangla and English don't share)

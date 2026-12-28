@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#160e3d">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <title>লুডু আড্ডা: অ্যাডমিন</title>
-<link rel="stylesheet" href="admin.css?v=109">
+<link rel="stylesheet" href="admin.css?v=110">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -136,22 +136,56 @@
       </section>
 
       <section id="tab-notify" class="page hidden">
+        <div class="kpis small" id="nt-kpis" style="margin-bottom:12px"></div>
+        <div class="card glass" style="padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap" id="nt-tpls">
+          <small class="muted" style="font-weight:700">⚡ দ্রুত টেমপ্লেট:</small>
+          <button type="button" class="small" data-tpl="tourney_new">🏆 নতুন টুর্নামেন্ট</button>
+          <button type="button" class="small" data-tpl="tourney_checkin">⏰ চেক-ইন রিমাইন্ডার</button>
+          <button type="button" class="small" data-tpl="offer_sale">🏷️ স্পেশাল অফার</button>
+          <button type="button" class="small" data-tpl="double_coin">⚡ ডাবল কয়েন</button>
+          <button type="button" class="small" data-tpl="daily_ch">🎯 ডেইলি চ্যালেঞ্জ</button>
+          <button type="button" class="small" data-tpl="comeback">😴 ফিরে এসো বোনাস</button>
+        </div>
         <div class="grid2">
           <form class="card glass" id="notify-form">
-            <div class="ch-h"><b>নতুন খবর পাঠাও</b></div>
-            <label>কাকে<select id="nt-to"><option value="all">সবাইকে</option><option value="one">একজনকে (বন্ধু-কোড দিয়ে)</option></select></label>
+            <div class="ch-h"><b>নতুন পুশ / খবর পাঠাও</b></div>
+            <label>কাকে<select id="nt-to"><option value="all">গ্রুপ / সবাইকে</option><option value="one">একজনকে (বন্ধু-কোড দিয়ে)</option></select></label>
             <label id="nt-code-row" class="hidden">খেলোয়াড়ের বন্ধু-কোড<input id="nt-code" maxlength="6" placeholder="যেমন AB12CD"></label>
-            <label>ধরন<select id="nt-kind"><option value="admin">সাধারণ খবর</option><option value="event">ইভেন্ট</option><option value="offer">অফার</option></select></label>
+            <label>ধরন<select id="nt-kind"><option value="admin">📣 সাধারণ খবর</option><option value="tournament">🏆 টুর্নামেন্ট</option><option value="challenge">🎯 ডেইলি চ্যালেঞ্জ</option><option value="event">🎉 ইভেন্ট</option><option value="offer">🏷️ অফার</option></select></label>
             <label>শিরোনাম<input id="nt-title" maxlength="80" required></label>
             <label>লেখা<textarea id="nt-body" maxlength="400" rows="3"></textarea></label>
             <div id="nt-tr"></div>
-            <label class="toggle"><input type="checkbox" id="nt-push"><i></i>ফোনে পুশ নোটিফিকেশনও পাঠাও (শুধু Android অ্যাপে)</label>
-            <div class="push-opts hidden" id="nt-push-opts">
-              <label id="nt-seg-row">ফোনে কাদের যাবে<select id="nt-seg"><option value="all">যাদের অ্যাপে নোটিফিকেশন চালু, সবাই</option><option value="inactive3">৩ দিনের বেশি খেলেনি</option><option value="nobuy">এখনো কিছু কেনেনি</option><option value="buyers">আগে কিনেছে</option></select></label>
-              <label>চাপলে কোথায় খুলবে<select id="nt-route"><option value="home">মূল মেনু</option><option value="shop">দোকান</option><option value="closet">সাজঘর</option><option value="online">অনলাইন খেলা</option><option value="friends">বন্ধু</option><option value="notes">খবরের তালিকা</option><option value="profile">প্রোফাইল</option></select></label>
+            <label class="toggle"><input type="checkbox" id="nt-push" checked><i></i>Android + Browser-এ নেটিভ পুশ নোটিফিকেশন পাঠাও</label>
+            <div class="push-opts" id="nt-push-opts">
+              <label>কোন প্ল্যাটফর্মে যাবে<select id="nt-channel"><option value="both">Android অ্যাপ + Browser (দুটোতেই)</option><option value="android">শুধু Android অ্যাপ (FCM)</option><option value="web">শুধু Browser (Web Push)</option></select></label>
+              <label id="nt-seg-row">কাদের কাছে যাবে<select id="nt-seg">
+                <option value="all">যাদের নোটিফিকেশন চালু, সবাই</option>
+                <option value="tourney_players">🏆 যেকোনো চালু টুর্নামেন্টে জয়েন করা প্লেয়ার</option>
+                <option value="tourney_one">🎯 নির্দিষ্ট একটি টুর্নামেন্টের প্লেয়ার</option>
+                <option value="active_today">🟢 আজ অ্যাক্টিভ (২৪ ঘণ্টার মধ্যে)</option>
+                <option value="inactive3">😴 ৩ দিনের বেশি খেলেনি</option>
+                <option value="inactive7">💤 ৭ দিনের বেশি খেলেনি</option>
+                <option value="no_play">🆕 এখনো একটি ম্যাচও খেলেনি</option>
+                <option value="nobuy">🛒 এখনো কিছু কেনেনি</option>
+                <option value="buyers">💎 আগে কয়েন কিনেছে</option>
+                <option value="low_coins">🪙 কম কয়েন (&lt; ১০০)</option>
+                <option value="high_coins">👑 বেশি কয়েন (১০০০+)</option>
+              </select></label>
+              <label id="nt-tid-row" class="hidden">কোন টুর্নামেন্ট<select id="nt-tid"></select></label>
+              <label>চাপলে কোথায় খুলবে<select id="nt-route">
+                <option value="home">মূল মেনু</option>
+                <option value="tournaments">🏆 টুর্নামেন্ট</option>
+                <option value="challenges">🎯 ডেইলি চ্যালেঞ্জ</option>
+                <option value="shop">🏷️ দোকান / অফার</option>
+                <option value="closet">👑 সাজঘর (বোর্ড ও ছক্কা)</option>
+                <option value="online">🎮 অনলাইন খেলা</option>
+                <option value="friends">👥 বন্ধু</option>
+                <option value="notes">📣 খবরের তালিকা</option>
+                <option value="profile">👤 প্রোফাইল</option>
+              </select></label>
               <label>ছবি (ঐচ্ছিক, https:// লিংক, ২:১ মাপের ছবি ভালো দেখায়)<input id="nt-image" maxlength="500" placeholder="https://..."></label>
               <div class="push-prev" id="nt-prev"><span class="pp-app">🎲 লুডু আড্ডা · এখন</span><b id="nt-prev-t">শিরোনাম</b><span id="nt-prev-b"></span><img id="nt-prev-img" alt="" hidden></div>
-              <p class="hint" style="margin:0">অফার আর ইভেন্ট শুধু তাদের ফোনে যায় যারা অ্যাপের সেটিংসে "অফার আর খবর" চালু রেখেছে। সাধারণ খবর সবার ফোনে যায়।</p>
+              <p class="hint" style="margin:0">অফার আর ইভেন্ট শুধু তাদের কাছে যায় যারা "অফার আর খবর" চালু রেখেছে। টুর্নামেন্ট, চ্যালেঞ্জ ও সাধারণ খবর সবার কাছে যায়।</p>
             </div>
             <button class="primary" type="submit">পাঠাও</button>
             <p class="hint" id="nt-msg"></p>
@@ -274,6 +308,6 @@
 <div class="drawer hidden" id="drawer"><div class="drawer-card glass" id="drawer-card"></div></div>
 <div class="toast hidden" id="toast"></div>
 
-<script type="module" src="admin.js?v=109"></script>
+<script type="module" src="admin.js?v=110"></script>
 </body>
 </html>
