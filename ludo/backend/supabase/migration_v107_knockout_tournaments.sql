@@ -337,8 +337,8 @@ begin
   -- Knockout auto walkover / double_no_show when check-in window expires
   for m in
     select tm.* from public.tournament_matches tm
-    join public.tournaments t on t.id = tm.tournament_id
-    where t.format = 'knockout' and t.status = 'live'
+    join public.tournaments tr on tr.id = tm.tournament_id
+    where tr.format = 'knockout' and tr.status = 'live'
       and tm.status = 'checkin' and tm.checkin_ends_at is not null and tm.checkin_ends_at <= now()
     order by tm.round asc, tm.slot asc
   loop
