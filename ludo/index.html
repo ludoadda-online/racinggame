@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap">
-<link rel="stylesheet" href="style.css?v=104">
+<link rel="stylesheet" href="style.css?v=105">
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" focusable="false">
@@ -264,7 +264,7 @@
       </div>
       <aside class="rail rail-r">
         <button class="rtile" data-go="rules" aria-label="নিয়ম"><span class="ri ri-svg"><svg viewBox="0 0 24 24"><path d="M9.2 9.3a2.9 2.9 0 1 1 4.3 2.5c-.9.5-1.5 1.1-1.5 2.1v.6"/><circle class="dotf" cx="12" cy="17.6" r="1.1"/></svg></span><b>নিয়ম</b></button>
-        <button class="rtile cloud-only" id="rail-tourney" aria-label="টুর্নামেন্ট"><span class="ri ri-3d"><svg class="ico3d ico3d-rail"><use href="#ico3d-trophy"/></svg></span><b>টুর্নামেন্ট</b></button>
+        <button class="rtile cloud-only" id="rail-tourney" aria-label="টুর্নামেন্ট"><span class="ri ri-3d"><svg class="ico3d ico3d-rail"><use href="#ico3d-trophy"/></svg><i class="rt-live-dot hidden" id="tr-live-dot"></i></span><b>টুর্নামেন্ট</b></button>
         <button class="rtile hidden" id="btn-resume"><span class="ri">▶</span><b>আগের খেলা</b><small class="sub"></small></button>
         <button class="rtile pg hidden" id="btn-pg"><span class="ri pg-ic">▶</span><b class="tx">Play Games</b></button>
       </aside>
@@ -711,6 +711,15 @@
     <div class="sheet v100-sheet">
       <div class="sh-head"><svg class="ico3d ico3d-hero" aria-hidden="true"><use href="#ico3d-trophy"/></svg><span class="sh-t">টুর্নামেন্ট</span><button class="x" id="tr-x" aria-label="বন্ধ"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <p class="v100-sub">অনলাইনে খেলে লিডারবোর্ডে টপ-৩-এ থাকো, জিতো বড় পুরস্কার!</p>
+      <details class="v105-guide">
+        <summary>ℹ️ কীভাবে খেলবে ও পুরস্কার পাবে?</summary>
+        <ul>
+          <li><b>১. জয়েন:</b> ফি দিয়ে বা ফ্রিতে জয়েন করো (শুরুর আগে বের হলে ফি ফেরত)।</li>
+          <li><b>২. খেলো:</b> লাইভ হলে <b>এখন খেলো</b> চেপে অনলাইন ম্যাচ খেলো (কমপক্ষে ২ মিনিট)।</li>
+          <li><b>৩. পয়েন্ট:</b> প্রতিটি ম্যাচে <b>+১</b> · জিতলে আরও <b>+৩</b> (মোট <b>+৪ পয়েন্ট</b>)!</li>
+          <li><b>৪. পুরস্কার:</b> সময় শেষ হলে অটো টপ-৩ কয়েন ও নোটিফিকেশন পাবে।</li>
+        </ul>
+      </details>
       <div class="v100-list" id="tr-list"></div>
     </div>
   </div>
@@ -726,6 +735,6 @@
   <div class="netbar hidden" id="netbar"></div>
 </div>
 <script src="vendor/peerjs.min.js"></script>
-<script type="module" src="src/app.js?v=104"></script>
+<script type="module" src="src/app.js?v=105"></script>
 </body>
 </html>

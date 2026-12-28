@@ -1183,6 +1183,30 @@ export default {
   "কয়েন কম, আরও": "Not enough coins, need",
   "লাগবে": "more",
   "সংগ্রহ হয়েছে!": "claimed!",
+  // v105: tournament end-to-end guide, countdown, play CTA & results
+  "ℹ️ কীভাবে খেলবে ও পুরস্কার পাবে?": "ℹ️ How to play & win prizes?",
+  "১. জয়েন:": "1. Join:",
+  "ফি দিয়ে বা ফ্রিতে জয়েন করো (শুরুর আগে বের হলে ফি ফেরত)।": "Join free or with entry fee (full refund before start).",
+  "২. খেলো:": "2. Play:",
+  "লাইভ হলে": "When live, tap",
+  "এখন খেলো": "Play Now",
+  "▶ এখন খেলো": "▶ Play Now",
+  "চেপে অনলাইন ম্যাচ খেলো (কমপক্ষে ২ মিনিট)।": "to play an online match (at least 2 min).",
+  "৩. পয়েন্ট:": "3. Points:",
+  "প্রতিটি ম্যাচে": "Every match gives",
+  "· জিতলে আরও": "· Win bonus",
+  "(মোট": "(total",
+  "৪. পুরস্কার:": "4. Prizes:",
+  "সময় শেষ হলে অটো টপ-৩ কয়েন ও নোটিফিকেশন পাবে।": "Top 3 auto-win coins & get notified when time ends.",
+  "যেকোনো মোড": "Any mode",
+  "শেষ হয়েছে": "Ended",
+  "শেষ হচ্ছে…": "Ending…",
+  "বিজয়ী ও পুরস্কার": "Winners & Prizes",
+  "🏆 বিজয়ী ও পুরস্কার": "🏆 Winners & Prizes",
+  "অনলাইন ম্যাচ খেললেই টুর্নামেন্ট পয়েন্ট যোগ হবে!": "Play any online match to earn tournament points!",
+  "তোমার অবস্থান:": "Your rank:",
+  "ঘঃ": "h",
+  "মিঃ": "m",
 };
 
 // whole patterns, tried before single phrases (for word order Bangla and English don't share)
@@ -1282,4 +1306,12 @@ export const rules = [
   [/^💎 ১v১ ডুয়েল মাস্টার্স$/g, "💎 1v1 Duel Masters"],
   [/^১v১ ডুয়েল মাস্টার্স$/g, "1v1 Duel Masters"],
   [/^পুরস্কার: ([০-৯\d]+) কয়েন$/g, "Prize: $1 coins"],
+  // v105: dynamic tournament countdown & result rules
+  [/^বাকি: (.+)$/g, "Left: $1"],
+  [/^শুরু: (.+) পরে$/g, "Starts in $1"],
+  [/^তোমার অবস্থান: #([০-৯\d]+)$/g, "Your rank: #$1"],
+  [/^🎉 তুমি #([০-৯\d]+) হয়েছ!$/g, "🎉 You finished #$1!"],
+  [/^\+([০-৯\d]+) প\.$/g, "+$1 pts"],
+  [/^\+([০-৯\d]+) পয়েন্ট$/g, "+$1 pts"],
+  [/^🏆 (.+): \+([০-৯\d]+) প\. \(#([০-৯\d]+)\)$/g, "🏆 $1: +$2 pts (#$3)"],
 ];
