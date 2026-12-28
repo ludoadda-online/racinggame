@@ -2284,8 +2284,13 @@ body.show-about .site-about { display: flex; }
   line-height: 1.45;
   text-shadow: 0 2px 6px rgba(0,0,0,.4);
 }
-.v100-list { display: flex; flex-direction: column; gap: 12px; }
+.v100-list { display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
+.sheet.v100-sheet::-webkit-scrollbar { width: 6px; }
+.sheet.v100-sheet::-webkit-scrollbar-track { background: rgba(255,255,255,.06); border-radius: 999px; }
+.sheet.v100-sheet::-webkit-scrollbar-thumb { background: rgba(251,191,36,.55); border-radius: 999px; }
 .v100-card {
+  width: 100%;
+  flex-shrink: 0;
   background: linear-gradient(155deg, rgba(56,42,118,.95), rgba(26,18,62,.96));
   border: 2px solid rgba(255,255,255,.22);
   border-radius: 18px;
@@ -2302,7 +2307,7 @@ body.show-about .site-about { display: flex; }
   border-color: #34d399;
   background: linear-gradient(155deg, rgba(16,120,86,.55), rgba(11,54,44,.9));
 }
-.v100-card.live {
+.v100-card.is-live {
   border-color: #fbbf24;
   background: linear-gradient(155deg, rgba(110,68,18,.52), rgba(32,20,66,.96));
   animation: v100Shimmer 2.2s ease-in-out infinite;
@@ -2320,9 +2325,9 @@ body.show-about .site-about { display: flex; }
   white-space: nowrap;
   flex-shrink: 0;
 }
-.v100-pill.live { background: linear-gradient(90deg, #10b981, #059669); border-color: #a7f3d0; box-shadow: 0 0 12px rgba(16,185,129,.55); }
-.v100-pill.open { background: linear-gradient(90deg, #3b82f6, #1d4ed8); border-color: #93c5fd; }
-.v100-pill.ended { background: #475569; border-color: #94a3b8; }
+.v100-pill.is-live { background: linear-gradient(90deg, #10b981, #059669); border-color: #a7f3d0; box-shadow: 0 0 12px rgba(16,185,129,.55); }
+.v100-pill.is-open { background: linear-gradient(90deg, #3b82f6, #1d4ed8); border-color: #93c5fd; }
+.v100-pill.is-ended { background: #475569; border-color: #94a3b8; }
 .v100-bar { height: 10px; border-radius: 999px; background: rgba(0,0,0,.38); border: 1px solid rgba(255,255,255,.15); overflow: hidden; }
 .v100-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #fde047, #f59e0b); border-radius: 999px; box-shadow: 0 0 10px rgba(251,191,36,.6); }
 .v100-card.done .v100-bar > i { background: linear-gradient(90deg, #6ee7b7, #10b981); box-shadow: 0 0 10px rgba(16,185,129,.65); }
