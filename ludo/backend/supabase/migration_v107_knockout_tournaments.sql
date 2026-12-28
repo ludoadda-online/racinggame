@@ -362,7 +362,7 @@ begin
   perform public.sync_tournaments();
   select * into m from public.tournament_matches where id = p_match_id for update;
   if m.id is null then return jsonb_build_object('ok', false, 'reason', 'not_found'); end if;
-  if p.id <> m.p1_uid and p.id <> m.p2_uid then
+  if p.id is distinct from m.p1_uid and p.id is distinct from m.p2_uid then
     return jsonb_build_object('ok', false, 'reason', 'not_assigned');
   end if;
   if m.status not in ('checkin', 'playing') then
@@ -383,7 +383,7 @@ begin
 
   role_txt := case when m.host_uid = p.id then 'host' else 'guest' end;
   opp_uid := case when m.p1_uid = p.id then m.p2_uid else m.p1_uid end;
-  select name, avatar into opp from public.profiles where id = opp_uid;
+  select * into opp from public.profiles where id = opp_uid;
 
   return jsonb_build_object(
     'ok', true,
@@ -407,7 +407,7 @@ begin
   p := public.me_checked();
   select * into m from public.tournament_matches where id = p_match_id for update;
   if m.id is null then return jsonb_build_object('ok', false, 'reason', 'not_found'); end if;
-  if p.id <> m.p1_uid and p.id <> m.p2_uid then
+  if p.id is distinct from m.p1_uid and p.id is distinct from m.p2_uid then
     return jsonb_build_object('ok', false, 'reason', 'not_assigned');
   end if;
   if m.status in ('done', 'walkover', 'bye', 'double_no_show') then
@@ -417,10 +417,10 @@ begin
   if r.code is null or r.state is null or r.state->>'phase' <> 'over' or not (r.state ? 'winnerTeam') then
     return jsonb_build_object('ok', false, 'reason', 'not_finished');
   end if;
-  select (x->>'uid')::uuid into w_uid
+  select nullif(x->>'uid', '')::uuid into w_uid
     from jsonb_array_elements(coalesce(r.players, '[]'::jsonb)) x
     where (r.state->'teams'->>(x->>'color'))::int = (r.state->>'winnerTeam')::int
-      and (x->>'uid')::uuid in (m.p1_uid, m.p2_uid)
+      and nullif(x->>'uid', '')::uuid in (m.p1_uid, m.p2_uid)
     limit 1;
   if w_uid is null then
     return jsonb_build_object('ok', false, 'reason', 'no_winner');
@@ -705,7 +705,7 @@ begin
   perform public.admin_check();
   select * into m from public.tournament_matches where id = p_match_id;
   if m.id is null then return jsonb_build_object('ok', false, 'reason', 'not_found'); end if;
-  if p_winner_uid is null or (p_winner_uid <> m.p1_uid and p_winner_uid <> m.p2_uid) then
+  if p_winner_uid is null or (p_winner_uid is distinct from m.p1_uid and p_winner_uid is distinct from m.p2_uid) then
     return jsonb_build_object('ok', false, 'reason', 'bad_winner');
   end if;
   l_uid := case when p_winner_uid = m.p1_uid then m.p2_uid else m.p1_uid end;
