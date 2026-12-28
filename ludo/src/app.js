@@ -1,27 +1,27 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=110';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=110';
-import { Board, PAL } from './board.js?v=110';
-import { sfx, sound, setSound } from './sound.js?v=110';
-import { chooseMove } from './bot.js?v=110';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=110';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=110';
-import { music } from './music.js?v=110';
-import { VoiceHost, VoiceClient } from './voice.js?v=110';
-import { cloud } from './cloud.js?v=110';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=110';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=110';
-import * as FV from './funvoice.js?v=110';
-import { CONFIG } from './config.js?v=110';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=110';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=110';
-import { fillAbout } from './about.js?v=110';
-import { probe, Door } from './match.js?v=110';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=110';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=110';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=110';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=110';
-import { webPush } from './webpush.js?v=110';
+import * as R from './rules.js?v=111';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=111';
+import { Board, PAL } from './board.js?v=111';
+import { sfx, sound, setSound } from './sound.js?v=111';
+import { chooseMove } from './bot.js?v=111';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=111';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=111';
+import { music } from './music.js?v=111';
+import { VoiceHost, VoiceClient } from './voice.js?v=111';
+import { cloud } from './cloud.js?v=111';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=111';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=111';
+import * as FV from './funvoice.js?v=111';
+import { CONFIG } from './config.js?v=111';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=111';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=111';
+import { fillAbout } from './about.js?v=111';
+import { probe, Door } from './match.js?v=111';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=111';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=111';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=111';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=111';
+import { webPush } from './webpush.js?v=111';
 
 const $ = s => document.querySelector(s);
 // 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
@@ -1393,7 +1393,7 @@ function startHost(mode, restore = null, code = null) {
     onClose: pid => host.leave(pid),
     onError: (type) => {
       if (type === 'unavailable-id') {
-        if (restore) { netbar('আগের রুম আবার খুলছি…'); setTimeout(() => { try { net.peer.destroy(); } catch {} net.open(); }, 1500); }
+        if (restore || ACTIVE_TM) { netbar(ACTIVE_TM ? 'টুর্নামেন্ট রুম আবার খুলছি…' : 'আগের রুম আবার খুলছি…'); setTimeout(() => { try { net.peer.destroy(); } catch {} net.open(); }, 1500); }
         else { const nc = makeCode(); net.code = nc; S.code = nc; host.code = nc; try { net.peer.destroy(); } catch {} net.open(); setUrl(nc); if (HUB) { closeHub(); openHub(nc); } onChange(); }
       } else if (type === 'network' || type === 'server-error' || type === 'socket-error' || type === 'socket-closed') {
         netbar('সার্ভারের সাথে সংযোগ নেই। ' + ICE_HINT);
@@ -4504,6 +4504,12 @@ async function enterKnockoutMatch(matchId, btn) {
     startKoTicker();
     renderKoFloat();
     overlay('tournaments', false);
+    if (S && S.code && String(S.code).toUpperCase() === String(res.room_code || '').toUpperCase()) {
+      const st = stateOf();
+      show(st ? 'game' : 'lobby');
+      if (btn) btn.disabled = false;
+      return;
+    }
     if (res.role === 'host') {
       onlineEntry = 0;
       toast(`✓ রুম ${res.room_code} তৈরি! প্রতিপক্ষ আসছে…`);
@@ -4513,6 +4519,7 @@ async function enterKnockoutMatch(matchId, btn) {
       startClient(res.room_code);
     }
   } catch (e) {
+    console.warn('knockoutCheckin err:', e);
     message(cloudErr(e));
     if (btn) btn.disabled = false;
   }
@@ -4521,16 +4528,33 @@ function maybeCompleteKnockout() {
   if (!ACTIVE_TM || !S || !S.code || String(S.code).toUpperCase() !== String(ACTIVE_TM.room_code || '').toUpperCase()) return;
   const tm = ACTIVE_TM;
   ACTIVE_TM = null;
-  setTimeout(() => {
-    cloud.knockoutComplete(tm.id).then(r => {
-      if (r && r.ok) {
-        const msg = r.won ? '🏆 ব্র্যাকেট ম্যাচ জিতেছ! পরের রাউন্ডে এগিয়ে গেছ!' : 'ম্যাচ শেষ — টুর্নামেন্ট ব্র্যাকেটে ফলাফল দেখো।';
-        const box = $('#res-coins');
-        if (box) { box.insertAdjacentHTML('beforeend', `<span class="res-bonus"><b>${esc(msg)}</b></span>`); box.classList.remove('hidden'); }
-        toast(msg);
-      }
-    }).catch(() => {});
-  }, 1500);
+  if (S.kind === 'host') { try { syncRoom(); } catch {} }
+  (async () => {
+    for (let i = 0; i < 6; i++) {
+      await new Promise(r => setTimeout(r, i === 0 ? 1200 : 1400));
+      try {
+        const r = await cloud.knockoutComplete(tm.id);
+        if (r && r.ok) {
+          const msg = r.won ? '🏆 ব্র্যাকেট ম্যাচ জিতেছ! পরের রাউন্ডে এগিয়ে গেছ!' : 'ম্যাচ শেষ — টুর্নামেন্ট ব্র্যাকেটে ফলাফল দেখো।';
+          const box = $('#res-coins');
+          if (box && !box.querySelector('.ko-res-msg')) {
+            box.insertAdjacentHTML('beforeend', `<span class="res-bonus ko-res-msg"><b>${esc(msg)}</b></span>`);
+            box.classList.remove('hidden');
+          }
+          toast(msg);
+          syncTourneyDot(true);
+          return;
+        }
+        if (r && r.reason !== 'not_finished') return;
+      } catch {}
+    }
+  })();
+}
+function fmtMatchTime(iso, loc) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleString(loc || 'bn-BD', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
+  } catch { return ''; }
 }
 function renderKnockoutCard(t, nowMs, ST, endTxt, tt, joinBtn) {
   const me = t.my_entry;
@@ -4543,22 +4567,24 @@ function renderKnockoutCard(t, nowMs, ST, endTxt, tt, joinBtn) {
   const tab = KO_TAB[t.id] || (t.status === 'live' && ms.length ? 'my' : 'br');
   const splitArr = Array.isArray(t.prize_split) ? t.prize_split : [50, 30, 20];
   const splitTxt = splitArr.slice(0, 3).map((p, i) => `${['🥇', '🥈', '🥉'][i]} ${bn(p)}%`).join(' · ');
+  const loc = V103_LOC[getLang()] || 'en-US';
+  const cdSpan = msT => `<span class="ko-cd-live${msT - nowMs < 60000 ? ' urgent' : ''}" data-cd="${msT}" data-no-tr>${fmtClock(msT - nowMs)}</span>`;
 
   let myHtml = '';
   if (myM) {
     const rName = koRoundName(myM.round, maxR);
-    const p1Me = myM.p1_uid && (!myM.is_mine ? false : myM.p1_name === PROFILE.name || myM.p1_uid === (cloud.uid || ''));
     const canEnter = myM.status === 'checkin' || myM.status === 'playing';
     const cEnd = myM.checkin_ends_at ? new Date(myM.checkin_ends_at).getTime() : 0;
     const mStart = myM.starts_at ? new Date(myM.starts_at).getTime() : 0;
     const mEnd = myM.ends_at ? new Date(myM.ends_at).getTime() : 0;
-    const cdSpan = ms => `<span class="ko-cd-live${ms - nowMs < 60000 ? ' urgent' : ''}" data-cd="${ms}" data-no-tr>${fmtClock(ms - nowMs)}</span>`;
+    const sTxt = fmtMatchTime(myM.starts_at, loc);
     const timer = myM.status === 'playing' ? (mEnd > nowMs ? `চলছে · ${cdSpan(mEnd)}` : 'ম্যাচ চলছে!')
       : myM.status === 'checkin' ? (cEnd > nowMs ? `চেক-ইন বাকি: ${cdSpan(cEnd)}` : 'চেক-ইন শেষ হচ্ছে…')
       : myM.status === 'pending' ? (mStart > nowMs ? `শুরু: ${cdSpan(mStart)}` : 'প্রতিপক্ষের অপেক্ষায়')
       : (myM.winner_uid ? (myM.winner_uid === (cloud.uid || '') ? '🎉 তুমি জিতেছ!' : 'এই রাউন্ডে বাদ') : (KO_ST[myM.status] || myM.status));
     myHtml = `<div class="ko-my">
       <div class="ko-my-h"><span>${rName} · #${bn(myM.slot)}</span><span>${timer}</span></div>
+      ${sTxt ? `<div class="ko-m-time"><span>🕒 <span data-no-tr>${esc(sTxt)}</span></span>${mEnd ? `<span>→ <span data-no-tr>${esc(fmtMatchTime(myM.ends_at, loc))}</span></span>` : ''}</div>` : ''}
       <div class="ko-vs-row">
         <div class="ko-pl"><i>${esc(myM.p1_avatar || '😎')}</i><b>${esc(myM.p1_name || 'TBD')}${myM.p1_ready ? ' ✓' : ''}</b></div>
         <span class="ko-vs">VS</span>
@@ -4571,16 +4597,32 @@ function renderKnockoutCard(t, nowMs, ST, endTxt, tt, joinBtn) {
     myHtml = `<div class="ko-note">${me ? 'তোমার পরের ম্যাচের অপেক্ষা…' : 'ব্র্যাকেট লক হয়ে গেছে — লাইভ ম্যাচ দেখো!'}</div>`;
   }
 
-  // Group bracket matches by round
+  // Group bracket matches by round + build Round Timetable strip
   const rounds = [...new Set(ms.map(m => m.round))].sort((a, b) => (a === -1 ? 99 : a) - (b === -1 ? 99 : b));
-  const brHtml = ms.length ? `<div class="ko-tree">${rounds.map(r => {
+  const schedItems = rounds.map(r => {
+    const first = ms.find(m => m.round === r && m.starts_at);
+    return first ? `<span>${koRoundName(r, maxR)}: <b data-no-tr>${esc(fmtMatchTime(first.starts_at, loc))}</b></span>` : '';
+  }).filter(Boolean).join(' · ');
+  const brHtml = ms.length ? `${schedItems ? `<div class="ko-sched">📅 ${schedItems}</div>` : ''}<div class="ko-tree">${rounds.map(r => {
     const rList = ms.filter(m => m.round === r);
-    return `<div class="ko-col"><div class="ko-col-h">${koRoundName(r, maxR)}</div>${rList.map(m => `
+    return `<div class="ko-col"><div class="ko-col-h">${koRoundName(r, maxR)}</div>${rList.map(m => {
+      const cEnd = m.checkin_ends_at ? new Date(m.checkin_ends_at).getTime() : 0;
+      const mStart = m.starts_at ? new Date(m.starts_at).getTime() : 0;
+      const mEnd = m.ends_at ? new Date(m.ends_at).getTime() : 0;
+      const sTxt = fmtMatchTime(m.starts_at, loc);
+      let tRow = '';
+      if (m.status === 'checkin' && cEnd > nowMs) tRow = `<div class="ko-m-time"><span>⏰ ${cdSpan(cEnd)}</span><span data-no-tr>${esc(sTxt)}</span></div>`;
+      else if (m.status === 'playing' && mEnd > nowMs) tRow = `<div class="ko-m-time"><span>⏱️ ${cdSpan(mEnd)}</span><span data-no-tr>${esc(sTxt)}</span></div>`;
+      else if (m.status === 'pending' && sTxt) tRow = `<div class="ko-m-time"><span>🕒 <span data-no-tr>${esc(sTxt)}</span></span>${mStart > nowMs ? cdSpan(mStart) : ''}</div>`;
+      else if (sTxt) tRow = `<div class="ko-m-time"><span>🕒 <span data-no-tr>${esc(sTxt)}</span></span></div>`;
+      return `
       <div class="ko-m${m.is_mine ? ' mine' : ''}">
         <div class="ko-m-top"><span>#${bn(m.slot)}</span><span class="ko-m-st ${esc(m.status)}">${KO_ST[m.status] || m.status}</span></div>
+        ${tRow}
         <div class="ko-m-p${m.winner_uid && m.winner_uid === m.p1_uid ? ' win' : ''}"><span>${esc(m.p1_name || 'TBD')}</span>${m.winner_uid && m.winner_uid === m.p1_uid ? '<span>🏆</span>' : ''}</div>
         <div class="ko-m-p${m.winner_uid && m.winner_uid === m.p2_uid ? ' win' : ''}"><span>${esc(m.p2_name || (m.status === 'bye' ? 'BYE' : 'TBD'))}</span>${m.winner_uid && m.winner_uid === m.p2_uid ? '<span>🏆</span>' : ''}</div>
-      </div>`).join('')}</div>`;
+      </div>`;
+    }).join('')}</div>`;
   }).join('')}</div>` : `<div class="ko-note">শুরুর সময় হলেই অটো শাফল করে A vs B ব্র্যাকেট তৈরি হবে।</div>`;
 
   const meBar = (t.status === 'ended' && me)

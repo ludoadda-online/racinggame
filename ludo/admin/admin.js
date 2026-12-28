@@ -2,10 +2,10 @@
 // in Supabase (Authentication > Users), and works only for accounts listed in
 // the admins table. The database itself checks every change (row level
 // security), so this page can be public without risk.
-import { CONFIG, cloudConfigured } from '../src/config.js?v=110';
-import { Board, PAL } from '../src/board.js?v=110';
-import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=110';
-import { startLang, loc, tr } from './i18n.js?v=110';
+import { CONFIG, cloudConfigured } from '../src/config.js?v=111';
+import { Board, PAL } from '../src/board.js?v=111';
+import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=111';
+import { startLang, loc, tr } from './i18n.js?v=111';
 // v55: English by default, Bangla by the switch in the top bar
 await startLang();
 
@@ -160,7 +160,7 @@ function countUp(el, to, fmt = num) {
 async function boot() {
   if (!cloudConfigured()) { $('#setup').classList.remove('hidden'); $$('#login-form input, #btn-login').forEach(e => { e.disabled = true; }); return; }
   $('#btn-login').disabled = true;
-  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../vendor/supabase.min.js?v=110'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../vendor/supabase.min.js?v=111'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
   sb = globalThis.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { storageKey: 'ludo-admin', persistSession: true, autoRefreshToken: true } });
   const { data: { session } } = await sb.auth.getSession();
   $('#btn-login').disabled = false;
@@ -1668,8 +1668,9 @@ async function loadTournaments() {
           const canRS = m.status === 'pending' || m.status === 'checkin';
           const p1t = m.p1_uid ? plLink(m.p1_uid, m.p1_name || 'P1', m.p1_ready ? ' ✓' : '') : 'TBD';
           const p2t = m.p2_uid ? plLink(m.p2_uid, m.p2_name || 'P2', m.p2_ready ? ' ✓' : '') : 'BYE';
+          const mTime = m.starts_at ? new Date(m.starts_at).toLocaleString(loc(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }) : '';
           return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 9px;border-radius:8px;background:#ffffff0d">
-            <span><b>${tmRoundName(m.round, maxR)} #${m.slot}:</b> ${p1t} vs ${p2t} · <code>${esc(m.room_code || '')}</code> <span class="pill ${m.status === 'playing' || m.status === 'checkin' ? 'ok' : ''}">${TM_ST[m.status] || m.status}</span></span>
+            <span><b>${tmRoundName(m.round, maxR)} #${m.slot}:</b> ${p1t} vs ${p2t} · <code>${esc(m.room_code || '')}</code>${mTime ? ` · <small style="color:#93c5fd" data-no-tr>🕒 ${esc(mTime)}</small>` : ''} <span class="pill ${m.status === 'playing' || m.status === 'checkin' ? 'ok' : ''}">${TM_ST[m.status] || m.status}</span></span>
             <span style="display:flex;gap:4px;flex-wrap:wrap">
               ${canRS ? `<button style="padding:3px 7px;font-size:11px" data-rs-m="${esc(m.id)}" data-rs-t="${esc(m.starts_at || t.starts_at)}">সময়</button>` : ''}
               ${openM ? `<button style="padding:3px 7px;font-size:11px" data-fw-m="${esc(m.id)}" data-fw-u="${esc(m.p1_uid)}">W: ${esc((m.p1_name || 'P1').slice(0, 8))}</button>
