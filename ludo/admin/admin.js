@@ -2,10 +2,10 @@
 // in Supabase (Authentication > Users), and works only for accounts listed in
 // the admins table. The database itself checks every change (row level
 // security), so this page can be public without risk.
-import { CONFIG, cloudConfigured } from '../src/config.js?v=99';
-import { Board, PAL } from '../src/board.js?v=99';
-import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=99';
-import { startLang, loc, tr } from './i18n.js?v=99';
+import { CONFIG, cloudConfigured } from '../src/config.js?v=100';
+import { Board, PAL } from '../src/board.js?v=100';
+import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=100';
+import { startLang, loc, tr } from './i18n.js?v=100';
 // v55: English by default, Bangla by the switch in the top bar
 await startLang();
 
@@ -27,6 +27,8 @@ const IC = {
   rooms: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 12h18M12 3v18"/><circle cx="7.5" cy="7.5" r="1.3"/><circle cx="16.5" cy="16.5" r="1.3"/>',
   tables: '<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7"/><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/>',
   events: '<path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.8z"/>',
+  challenges: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  tournaments: '<path d="M6 4h12v5a6 6 0 0 1-12 0V4z"/><path d="M6 6H3v2a3 3 0 0 0 3 3M18 6h3v2a3 3 0 0 1-3 3M12 15v5M8 20h8"/>',
   offers: '<path d="M20 12l-8 8-9-9V4h7z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   history: '<path d="M12 7v5l3 2"/><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/>',
   notify: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
@@ -54,6 +56,8 @@ const PAGES = [
   { id: 'reports', t: 'চ্যাট রিপোর্ট', s: 'খেলায় কে কাকে নিয়ে রিপোর্ট করেছে, আর কার চ্যাট বন্ধ' },
   { id: 'audit', t: 'কয়েনের খাতা', s: 'হিসাব মিলছে কিনা, বড় লেনদেন আর অ্যাডমিনের প্রতিটা কাজ' },
   { id: 'events', t: 'ইভেন্ট', s: 'কয়েন গুণ আর বাড়তি বোনাস', g: 'খেলা চালানো' },
+  { id: 'challenges', t: 'ডেইলি চ্যালেঞ্জ', s: 'প্রতিদিনের মিশন, কয়েন ও XP কন্ট্রোল' },
+  { id: 'tournaments', t: 'টুর্নামেন্ট', s: 'লিডারবোর্ড, এন্ট্রি ফি, প্রাইজ পুল ও রিফান্ড' },
   { id: 'offers', t: 'দোকান আর পপআপ', s: 'কয়েনের প্যাক, ফ্রি কয়েন আর অ্যাপ খুললে দেখানো পপআপ' },
   { id: 'notify', t: 'নোটিফিকেশন', s: 'সবাইকে বা একজনকে খবর' },
   { id: 'history', t: 'উপহার আর পাঠানোর হিসাব', s: 'কে কাকে কী উপহার দিয়েছে, আর কোন খবর কাকে গেছে' },
@@ -156,7 +160,7 @@ function countUp(el, to, fmt = num) {
 async function boot() {
   if (!cloudConfigured()) { $('#setup').classList.remove('hidden'); $$('#login-form input, #btn-login').forEach(e => { e.disabled = true; }); return; }
   $('#btn-login').disabled = true;
-  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../vendor/supabase.min.js?v=99'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../vendor/supabase.min.js?v=100'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
   sb = globalThis.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { storageKey: 'ludo-admin', persistSession: true, autoRefreshToken: true } });
   const { data: { session } } = await sb.auth.getSession();
   $('#btn-login').disabled = false;
@@ -1442,5 +1446,153 @@ $('#btn-save-ai').onclick = async () => {
   try { await q(sb.from('app_config').upsert({ key: 'ai_players', value, note: 'AI খেলোয়াড়দের তালিকা (অ্যাডমিনের AI ট্যাব থেকে বদলাও)' }, { onConflict: 'key' })); } catch { return; }
   toast('AI খেলোয়াড় সেভ হয়েছে');
 };
+
+// ---------------------------------------------------------------- v100: Daily Challenges & Tournaments Admin Control
+const CH_KIND = { play_games: 'খেলা খেলো', win_online: 'অনলাইন জয়', captures: 'গুটি কাটো', roll_sixes: 'ছক্কা তোলো' };
+const TR_MODE = { any: 'যেকোনো', '1v1': '1 vs 1', '4p': '৪ জন' };
+const TR_ST = { draft: 'ড্রাফট', open: 'খোলা', live: 'লাইভ', ended: 'শেষ', cancelled: 'বাতিল' };
+
+async function loadChallenges() {
+  const box = $('#ch-admin-list');
+  try {
+    const r = await rpc('admin_list_challenges');
+    kpis($('#ch-kpis'), [
+      [r.today_claimed, 'আজকের ক্লেইম', 'challenges', '#10b981', '#059669'],
+      [r.today_coins, 'আজ দেওয়া কয়েন', 'coin', '#f59e0b', '#d97706'],
+      [r.enabled ? 'চালু' : 'বন্ধ', 'সিস্টেম স্ট্যাটাস', 'pulse', r.enabled ? '#10b981' : '#ef4444', r.enabled ? '#059669' : '#b91c1c', v => String(v)],
+    ]);
+    box.innerHTML = (r.items || []).map(x => `<div class="card glass" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px">
+      <div><b>${esc(x.title)}</b> <small class="muted">(${esc(x.id)})</small><br>
+        <small>${CH_KIND[x.kind] || x.kind} · টার্গেট ${num(x.target)} · 🪙 ${num(x.reward_coins)} কয়েন · +${num(x.reward_xp)} XP · আজ পূরণ ${num(x.done_today)} / ক্লেইম ${num(x.claimed_today)}</small></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="pill ${x.active ? 'ok' : ''}">${x.active ? 'চালু' : 'বন্ধ'}</span>
+        <button data-ed-ch="${esc(x.id)}">এডিট</button>
+        <button data-del-ch="${esc(x.id)}">মুছো</button>
+      </div>
+    </div>`).join('') || '<p class="hint">কোনো চ্যালেঞ্জ নেই।</p>';
+    box.querySelectorAll('[data-ed-ch]').forEach(b => b.onclick = () => editChallenge((r.items || []).find(i => i.id === b.dataset.edCh)));
+    box.querySelectorAll('[data-del-ch]').forEach(b => b.onclick = async () => {
+      if (!confirm('এই চ্যালেঞ্জটি মুছে ফেলবে?')) return;
+      await rpc('admin_delete_challenge', { p_id: b.dataset.delCh });
+      toast('মুছে ফেলা হয়েছে'); loadChallenges();
+    });
+  } catch (e) { box.textContent = 'লোড হয়নি: ' + (e.message || e); }
+}
+function editChallenge(x) {
+  const isNew = !x;
+  const c = x || { id: '', title: '', kind: 'win_online', target: 3, reward_coins: 100, reward_xp: 50, active: true, sort: 10 };
+  modal(`<h3>${isNew ? 'নতুন ডেইলি চ্যালেঞ্জ' : 'চ্যালেঞ্জ এডিট'}</h3>
+    <label>আইডি (ইংরেজি, ছোট হাতের, যেমন win_5)<input id="mc-id" value="${esc(c.id)}" ${isNew ? '' : 'readonly'}></label>
+    <label>নাম<input id="mc-title" value="${esc(c.title)}"></label>
+    <label>ধরন<select id="mc-kind">${Object.entries(CH_KIND).map(([k, v]) => `<option value="${k}" ${k === c.kind ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label>টার্গেট<input id="mc-target" type="number" min="1" max="1000" value="${c.target}"></label>
+    <label>পুরস্কার (কয়েন, ০ = ফ্রি/শুধু XP)<input id="mc-coins" type="number" min="0" max="100000" value="${c.reward_coins}"></label>
+    <label>XP পুরস্কার<input id="mc-xp" type="number" min="0" max="10000" value="${c.reward_xp}"></label>
+    <label>ক্রম (Sort)<input id="mc-sort" type="number" value="${c.sort || 0}"></label>
+    <label class="toggle"><input id="mc-on" type="checkbox" ${c.active ? 'checked' : ''}><i></i>চালু</label>
+    <div class="acts"><button id="mc-x">বাতিল</button><button class="primary" id="mc-ok">সেভ</button></div>`, m => {
+    m.querySelector('#mc-x').onclick = closeModal;
+    m.querySelector('#mc-ok').onclick = async () => {
+      try {
+        const res = await rpc('admin_save_challenge', {
+          p_id: m.querySelector('#mc-id').value.trim(),
+          p_title: m.querySelector('#mc-title').value.trim(),
+          p_kind: m.querySelector('#mc-kind').value,
+          p_target: +m.querySelector('#mc-target').value,
+          p_reward_coins: +m.querySelector('#mc-coins').value,
+          p_reward_xp: +m.querySelector('#mc-xp').value,
+          p_active: m.querySelector('#mc-on').checked,
+          p_sort: +m.querySelector('#mc-sort').value || 0,
+        });
+        if (!res.ok) { toast('ভুল তথ্য: ' + res.reason, true); return; }
+        closeModal(); toast('চ্যালেঞ্জ সেভ হয়েছে'); loadChallenges();
+      } catch (e) { toast(e.message || String(e), true); }
+    };
+  });
+}
+if ($('#btn-new-challenge')) $('#btn-new-challenge').onclick = () => editChallenge(null);
+LOAD.challenges = loadChallenges;
+
+async function loadTournaments() {
+  const box = $('#tr-admin-list');
+  try {
+    const r = await rpc('admin_list_tournaments');
+    box.innerHTML = (r.items || []).map(t => {
+      const closed = t.status === 'ended' || t.status === 'cancelled';
+      const lb = (t.leaders || []).slice(0, 5).map((l, i) => `<div><span>${i + 1}. ${esc(l.name)}</span><b>${num(l.score)} প. (${num(l.wins)} জয়)${l.prize_won ? ` · 🪙 ${num(l.prize_won)}` : ''}</b></div>`).join('');
+      return `<div class="card glass" style="padding:14px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div><b>🏆 ${esc(t.title)}</b> <span class="pill ${t.status === 'live' ? 'ok' : ''}">${TR_ST[t.status] || t.status}</span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${!closed ? `<button data-ed-tr="${esc(t.id)}">এডিট</button>` : ''}
+            ${t.status === 'draft' ? `<button data-st-tr="${esc(t.id)}" data-st="open">Open করো</button>` : ''}
+            ${(t.status === 'draft' || t.status === 'open') ? `<button class="primary" data-st-tr="${esc(t.id)}" data-st="live">Live করো</button>` : ''}
+            ${!closed ? `<button class="primary" data-fin-tr="${esc(t.id)}">🏁 শেষ ও পুরস্কার দাও</button><button data-can-tr="${esc(t.id)}">বাতিল ও রিফান্ড</button>` : ''}
+          </div>
+        </div>
+        <small>মোড: ${TR_MODE[t.mode] || t.mode} · এন্ট্রি ফি: 🪙 ${num(t.entry_fee)} · প্রাইজ পুল: 🪙 ${num(t.prize_pool)} (${esc((t.prize_split || []).join('/'))}%) · খেলোয়াড়: ${num(t.joined_count)}/${num(t.max_players)} · ফি সংগ্রহ: 🪙 ${num(t.fees_collected)}</small>
+        <small class="muted">সময়: ${new Date(t.starts_at).toLocaleString(loc())} → ${new Date(t.ends_at).toLocaleString(loc())}</small>
+        ${lb ? `<div style="border-top:1px solid #ffffff1c;padding-top:6px;font-size:12px;display:flex;flex-direction:column;gap:3px">${lb}</div>` : ''}
+      </div>`;
+    }).join('') || '<p class="hint">এখন কোনো টুর্নামেন্ট নেই। "+ নতুন টুর্নামেন্ট" চেপে তৈরি করো।</p>';
+    box.querySelectorAll('[data-ed-tr]').forEach(b => b.onclick = () => editTournament((r.items || []).find(i => i.id === b.dataset.edTr)));
+    box.querySelectorAll('[data-st-tr]').forEach(b => b.onclick = async () => {
+      await rpc('admin_set_tournament_status', { p_id: b.dataset.stTr, p_status: b.dataset.st });
+      toast('স্ট্যাটাস আপডেট হয়েছে'); loadTournaments();
+    });
+    box.querySelectorAll('[data-fin-tr]').forEach(b => b.onclick = async () => {
+      if (!confirm('টুর্নামেন্ট শেষ করে টপ-৩-কে প্রাইজ কয়েন দিয়ে দেবে?')) return;
+      const res = await rpc('admin_finish_tournament', { p_id: b.dataset.finTr });
+      toast(res.ok ? `শেষ! মোট ${num(res.paid_total)} কয়েন পুরস্কার দেওয়া হয়েছে` : 'হলো না', !res.ok);
+      loadTournaments();
+    });
+    box.querySelectorAll('[data-can-tr]').forEach(b => b.onclick = async () => {
+      if (!confirm('টুর্নামেন্ট বাতিল করে সবার এন্ট্রি ফি ফেরত দেবে?')) return;
+      const res = await rpc('admin_cancel_tournament', { p_id: b.dataset.canTr });
+      toast(res.ok ? `বাতিল! মোট ${num(res.refunded)} কয়েন ফেরত দেওয়া হয়েছে` : 'হলো না', !res.ok);
+      loadTournaments();
+    });
+  } catch (e) { box.textContent = 'লোড হয়নি: ' + (e.message || e); }
+}
+function editTournament(t) {
+  const isNew = !t;
+  const now = new Date();
+  const toLocal = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const x = t || { id: null, title: '', mode: 'any', entry_fee: 50, prize_pool: 1000, prize_split: [50, 30, 20], max_players: 32, starts_at: now.toISOString(), ends_at: new Date(now.getTime() + 864e5).toISOString(), status: 'open' };
+  modal(`<h3>${isNew ? 'নতুন টুর্নামেন্ট' : 'টুর্নামেন্ট এডিট'}</h3>
+    <label>নাম<input id="mt-title" value="${esc(x.title)}" placeholder="যেমন: শুক্রবারের মেগা কাপ"></label>
+    <label>মোড<select id="mt-mode">${Object.entries(TR_MODE).map(([k, v]) => `<option value="${k}" ${k === x.mode ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label>এন্ট্রি ফি (কয়েন, ০ = ফ্রি)<input id="mt-fee" type="number" min="0" max="100000" value="${x.entry_fee}"></label>
+    <label>প্রাইজ পুল (কয়েন)<input id="mt-prize" type="number" min="0" max="10000000" value="${x.prize_pool}"></label>
+    <label>প্রাইজ ভাগ % (১ম,২য়,৩য়)<input id="mt-split" value="${esc((x.prize_split || [50, 30, 20]).join(','))}"></label>
+    <label>সর্বোচ্চ খেলোয়াড়<input id="mt-max" type="number" min="2" max="1000" value="${x.max_players}"></label>
+    <label>শুরুর সময়<input id="mt-s" type="datetime-local" value="${toLocal(new Date(x.starts_at))}"></label>
+    <label>শেষের সময়<input id="mt-e" type="datetime-local" value="${toLocal(new Date(x.ends_at))}"></label>
+    <label>স্ট্যাটাস<select id="mt-st"><option value="draft" ${x.status === 'draft' ? 'selected' : ''}>ড্রাফট</option><option value="open" ${x.status === 'open' ? 'selected' : ''}>খোলা (Open)</option><option value="live" ${x.status === 'live' ? 'selected' : ''}>লাইভ (Live)</option></select></label>
+    <div class="acts"><button id="mt-x">বাতিল</button><button class="primary" id="mt-ok">সেভ</button></div>`, m => {
+    m.querySelector('#mt-x').onclick = closeModal;
+    m.querySelector('#mt-ok').onclick = async () => {
+      const split = m.querySelector('#mt-split').value.split(',').map(v => Math.max(0, +v.trim() || 0)).filter((_, i) => i < 10);
+      try {
+        const res = await rpc('admin_save_tournament', {
+          p_id: x.id || null,
+          p_title: m.querySelector('#mt-title').value.trim(),
+          p_mode: m.querySelector('#mt-mode').value,
+          p_entry_fee: +m.querySelector('#mt-fee').value,
+          p_prize_pool: +m.querySelector('#mt-prize').value,
+          p_prize_split: split.length ? split : [50, 30, 20],
+          p_max_players: +m.querySelector('#mt-max').value,
+          p_starts_at: new Date(m.querySelector('#mt-s').value).toISOString(),
+          p_ends_at: new Date(m.querySelector('#mt-e').value).toISOString(),
+          p_status: m.querySelector('#mt-st').value,
+        });
+        if (!res.ok) { toast('ভুল তথ্য: ' + res.reason, true); return; }
+        closeModal(); toast('টুর্নামেন্ট সেভ হয়েছে'); loadTournaments();
+      } catch (e) { toast(e.message || String(e), true); }
+    };
+  });
+}
+if ($('#btn-new-tourney')) $('#btn-new-tourney').onclick = () => editTournament(null);
+LOAD.tournaments = loadTournaments;
 
 boot();

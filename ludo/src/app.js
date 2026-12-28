@@ -1,26 +1,26 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=99';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=99';
-import { Board, PAL } from './board.js?v=99';
-import { sfx, sound, setSound } from './sound.js?v=99';
-import { chooseMove } from './bot.js?v=99';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=99';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=99';
-import { music } from './music.js?v=99';
-import { VoiceHost, VoiceClient } from './voice.js?v=99';
-import { cloud } from './cloud.js?v=99';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=99';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=99';
-import * as FV from './funvoice.js?v=99';
-import { CONFIG } from './config.js?v=99';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=99';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=99';
-import { fillAbout } from './about.js?v=99';
-import { probe, Door } from './match.js?v=99';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=99';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=99';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=99';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=99';
+import * as R from './rules.js?v=100';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=100';
+import { Board, PAL } from './board.js?v=100';
+import { sfx, sound, setSound } from './sound.js?v=100';
+import { chooseMove } from './bot.js?v=100';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=100';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=100';
+import { music } from './music.js?v=100';
+import { VoiceHost, VoiceClient } from './voice.js?v=100';
+import { cloud } from './cloud.js?v=100';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=100';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=100';
+import * as FV from './funvoice.js?v=100';
+import { CONFIG } from './config.js?v=100';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=100';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=100';
+import { fillAbout } from './about.js?v=100';
+import { probe, Door } from './match.js?v=100';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=100';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=100';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=100';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=100';
 
 const $ = s => document.querySelector(s);
 // 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
@@ -833,6 +833,7 @@ const game = {
     if (!(S.kind === 'local' && mine.length > 1) && mine.length && this.recorded !== this.gameId) {
       this.recorded = this.gameId;
       const homes = mine.reduce((a, i) => a + st.tokens[st.colors[i]].filter(p => p === R.HOME).length, 0);
+      const sixes = mine.reduce((a, i) => a + ((st.stats && st.stats.sixes && st.stats.sixes[st.colors[i]]) || 0), 0);
       const online = S.kind !== 'local', caps = this.myCaps || 0;
       const people = lb.seats.filter(x => x.kind === 'human').length;
       const staked = STAKE && STAKE.gid === game.gameId && STAKE.state !== 'none' && C.on();
@@ -841,14 +842,14 @@ const game = {
       $('#res-coins').classList.toggle('nocoin', !pays);
       if (staked) {
         recordGame(PROFILE, { won, online, captures: caps, homes, noCoins: true });
-        cloud.reportGame({ room: S.code, online, won, captures: caps, homes }).then(r => { showBonus(r); renderProfile(); }).catch(() => {});
+        cloud.reportGame({ room: S.code, online, won, captures: caps, homes, sixes }).then(r => { showBonus(r); renderProfile(); }).catch(() => {});
         stakeResult(st, winner);
         ad();
       } else if (C.on() && !pays) {
         recordGame(PROFILE, { won, online, captures: caps, homes, noCoins: true });
         $('#res-coins').innerHTML = noCoinNote;
         $('#res-coins').classList.remove('hidden');
-        cloud.reportGame({ room: S.code, online, won, captures: caps, homes }).then(r => { showBonus(r); renderProfile(); }).catch(() => {});
+        cloud.reportGame({ room: S.code, online, won, captures: caps, homes, sixes }).then(r => { showBonus(r); renderProfile(); }).catch(() => {});
         ad();
       } else if (!pays) {
         recordGame(PROFILE, { won, online, captures: caps, homes, coinsOff: true });
@@ -858,7 +859,7 @@ const game = {
         recordGame(PROFILE, { won, online, captures: caps, homes, noCoins: true });
         $('#res-coins').innerHTML = '<span class="coin"></span> কয়েন যোগ হচ্ছে…';
         $('#res-coins').classList.remove('hidden');
-        cloud.reportGame({ room: S.code, online, won, captures: caps, homes }).then(r => {
+        cloud.reportGame({ room: S.code, online, won, captures: caps, homes, sixes }).then(r => {
           const note = !r.ok ? (r.reason === 'too_fast' ? ' (খুব তাড়াতাড়ি পরপর খেলা)' : '') : r.capped ? ' (আজকের সীমা শেষ)' : '';
           $('#res-coins').innerHTML = `<span class="coin"></span> +${bn((r.ok && r.reward) || 0)} কয়েন<small>${esc(note)}</small>`;
           if (r.ok && r.reward) sfx.coin();
@@ -4198,11 +4199,10 @@ function wire() {
   addEventListener('resize', fitHero);
   $('#tab-home').onclick = () => sfx.click();
   $('#tab-me').onclick = () => $('#btn-profile').click();
-  $('#rail-wheel').onclick = () => {
-    sfx.click();
-    const coins = +cloud.cfg('challenge_coins', 100), need = +cloud.cfg('challenge_wins', 3) || 3, got = Math.min(need, (cloud.profile && cloud.profile.cday_wins) || 0);
-    message(coins > 0 ? (got >= need ? `আজকের চ্যালেঞ্জ পূরণ হয়েছে, +${bn(coins)} কয়েন পেয়েছ। কাল আবার নতুন চ্যালেঞ্জ।` : `আজকের চ্যালেঞ্জ: অনলাইনে ${bn(need)}টা খেলা জেতো, পাবে ${bn(coins)} কয়েন। এখন পর্যন্ত ${bn(got)}টা।`) : 'আজ কোনো চ্যালেঞ্জ নেই।');
-  };
+  $('#rail-wheel').onclick = () => { sfx.click(); openChallenges(); };
+  if ($('#rail-tourney')) $('#rail-tourney').onclick = () => { sfx.click(); openTournaments(); };
+  if ($('#ch-x')) $('#ch-x').onclick = () => overlay('challenges', false);
+  if ($('#tr-x')) $('#tr-x').onclick = () => overlay('tournaments', false);
   $('#qb-friends').onclick = () => openFriends();
   $('#qb-shop').onclick = () => openShop();
   $('#qb-notes').onclick = () => openNotes();
@@ -4310,5 +4310,97 @@ function openLink(q) {
   startClient(code);
   return true;
 }
-window.__ludo = { get S() { return S; }, get HUB() { return HUB; }, ui: { overlay, openShop, openProfile, openFriends, openNotes, openCloset, openPlayerCard, renderSettings, message, placeAds }, game, R, cloud, FUN, FV, audioState: () => { const c = audioCtx(); return c ? c.state : 'none'; } };
+// ---------- v100: Daily Challenges & Tournaments ----------
+async function openChallenges() {
+  if (!C.on()) { message('ডেইলি চ্যালেঞ্জ দেখতে অনলাইন একাউন্টে ঢোকো।'); return; }
+  overlay('challenges', true);
+  const box = $('#ch-list');
+  box.innerHTML = '<p class="v100-empty">লোড হচ্ছে…</p>';
+  try {
+    const r = await cloud.dailyChallenges();
+    if (!r || r.on === false) { box.innerHTML = '<p class="v100-empty">ডেইলি চ্যালেঞ্জ এখন বন্ধ আছে।</p>'; return; }
+    const items = r.items || [];
+    if (!items.length) { box.innerHTML = '<p class="v100-empty">আজ কোনো চ্যালেঞ্জ নেই।</p>'; return; }
+    box.innerHTML = items.map(x => {
+      const pct = Math.min(100, Math.round((x.progress / Math.max(1, x.target)) * 100));
+      const act = x.claimed ? '<button class="v100-btn" disabled>✓ নেওয়া হয়েছে</button>'
+        : x.done ? `<button class="v100-btn" data-claim="${esc(x.id)}">সংগ্রহ করো</button>`
+        : `<span class="v100-pill">${bn(x.progress)}/${bn(x.target)}</span>`;
+      return `<div class="v100-card${x.done ? ' done' : ''}">
+        <div class="v100-row"><b>${esc(x.title)}</b>${act}</div>
+        <div class="v100-bar"><i style="width:${pct}%"></i></div>
+        <div class="v100-meta"><span><span class="coin"></span> ${bn(x.reward_coins)} কয়েন${x.reward_xp ? ` · +${bn(x.reward_xp)} XP` : ''}</span><span>${bn(x.progress)} / ${bn(x.target)}</span></div>
+      </div>`;
+    }).join('');
+    box.querySelectorAll('[data-claim]').forEach(btn => btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        const res = await cloud.claimDailyChallenge(btn.dataset.claim);
+        if (res && res.ok) {
+          cloud.setCoins(res.coins);
+          if (res.reward_xp) PROFILE.xp = (PROFILE.xp || 0) + res.reward_xp;
+          sfx.coin(); confetti();
+          toast(`✓ +${bn(res.reward_coins)} কয়েন সংগ্রহ হয়েছে!`);
+          renderProfile();
+          openChallenges();
+        } else {
+          message('এখনো সংগ্রহ করা যায়নি।');
+          btn.disabled = false;
+        }
+      } catch (e) { message(cloudErr(e)); btn.disabled = false; }
+    });
+  } catch (e) { box.innerHTML = `<p class="v100-empty">${esc(cloudErr(e))}</p>`; }
+}
+
+async function openTournaments() {
+  if (!C.on()) { message('টুর্নামেন্টে খেলতে অনলাইন একাউন্টে ঢোকো।'); return; }
+  overlay('tournaments', true);
+  const box = $('#tr-list');
+  box.innerHTML = '<p class="v100-empty">লোড হচ্ছে…</p>';
+  try {
+    const r = await cloud.tournaments();
+    if (!r || r.on === false) { box.innerHTML = '<p class="v100-empty">টুর্নামেন্ট এখন বন্ধ আছে।</p>'; return; }
+    const items = r.items || [];
+    if (!items.length) { box.innerHTML = '<p class="v100-empty">এখন কোনো টুর্নামেন্ট চলছে না।</p>'; return; }
+    const ST = { live: 'লাইভ', open: 'খোলা', ended: 'শেষ' };
+    box.innerHTML = items.map(t => {
+      const me = t.my_entry;
+      const canLeave = me && t.status === 'open';
+      const canJoin = !me && (t.status === 'open' || t.status === 'live') && t.joined_count < t.max_players;
+      const btn = me
+        ? (canLeave ? `<button class="v100-btn out" data-leave="${esc(t.id)}">বের হও</button>` : `<span class="v100-pill live">জয়েন আছ (${bn(me.score)} প.)</span>`)
+        : canJoin ? `<button class="v100-btn" data-join="${esc(t.id)}">${t.entry_fee > 0 ? `জয়েন · ${bn(t.entry_fee)}` : 'ফ্রি জয়েন'}</button>`
+        : `<span class="v100-pill ended">${t.status === 'ended' ? 'শেষ' : 'পূর্ণ'}</span>`;
+      const lb = (t.leaders || []).slice(0, 5).map((l, i) => `<div><span>${['🥇','🥈','🥉'][i] || (bn(i+1)+'.')} ${esc(l.name)}</span><b>${bn(l.score)} প. (${bn(l.wins)} জয়)</b></div>`).join('');
+      return `<div class="v100-card${t.status === 'live' ? ' live' : ''}">
+        <div class="v100-row"><b>🏆 ${esc(t.title)}</b><span class="v100-pill ${esc(t.status)}">${ST[t.status] || esc(t.status)}</span></div>
+        <div class="v100-meta"><span>পুরস্কার: <b>${bn(t.prize_pool)} কয়েন</b></span><span>এন্ট্রি: <b>${t.entry_fee > 0 ? bn(t.entry_fee) : 'ফ্রি'}</b></span><span>খেলোয়াড়: ${bn(t.joined_count)}/${bn(t.max_players)}</span></div>
+        <div class="v100-row"><small style="color:#cbd5e1">শেষ: ${new Date(t.ends_at).toLocaleString('bn-BD', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</small>${btn}</div>
+        ${lb ? `<div class="v100-lb">${lb}</div>` : ''}
+      </div>`;
+    }).join('');
+    box.querySelectorAll('[data-join]').forEach(btn => btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        const res = await cloud.joinTournament(btn.dataset.join);
+        if (res && res.ok) { cloud.setCoins(res.coins); sfx.coin(); toast('✓ টুর্নামেন্টে জয়েন হয়েছে!'); renderProfile(); openTournaments(); }
+        else {
+          const why = { coins: `কয়েন কম, আরও ${bn((res && res.need) || 0)} লাগবে`, full: 'সব সিট পূর্ণ হয়ে গেছে', joined: 'আগেই জয়েন আছ', closed: 'টুর্নামেন্ট এখন বন্ধ', ended: 'সময় শেষ' };
+          message(why[res && res.reason] || 'জয়েন করা যায়নি।');
+          btn.disabled = false;
+        }
+      } catch (e) { message(cloudErr(e)); btn.disabled = false; }
+    });
+    box.querySelectorAll('[data-leave]').forEach(btn => btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        const res = await cloud.leaveTournament(btn.dataset.leave);
+        if (res && res.ok) { cloud.setCoins(res.coins); toast('টুর্নামেন্ট থেকে বের হয়েছ (ফি ফেরত)'); renderProfile(); openTournaments(); }
+        else { message('এখন বের হওয়া যাবে না।'); btn.disabled = false; }
+      } catch (e) { message(cloudErr(e)); btn.disabled = false; }
+    });
+  } catch (e) { box.innerHTML = `<p class="v100-empty">${esc(cloudErr(e))}</p>`; }
+}
+
+window.__ludo = { get S() { return S; }, get HUB() { return HUB; }, ui: { overlay, openShop, openProfile, openFriends, openNotes, openCloset, openChallenges, openTournaments, openPlayerCard, renderSettings, message, placeAds }, game, R, cloud, FUN, FV, audioState: () => { const c = audioCtx(); return c ? c.state : 'none'; } };
 boot();

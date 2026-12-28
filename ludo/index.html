@@ -22,7 +22,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
-<link rel="stylesheet" href="style.css?v=99">
+<link rel="stylesheet" href="style.css?v=100">
 </head>
 <body>
 <noscript><div class="nojs"><h1>Ludo Adda</h1><p>Play Ludo online with friends: 1 vs 1, 2 vs 2, 3 or 4 players, against the AI or everyone on one phone. Ludo Adda needs JavaScript to run.</p><p><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="delete-account.html">Delete your account</a></p></div></noscript>
@@ -96,6 +96,7 @@
       </div>
       <aside class="rail rail-r">
         <button class="rtile" data-go="rules" aria-label="নিয়ম"><span class="ri ri-svg"><svg viewBox="0 0 24 24"><path d="M9.2 9.3a2.9 2.9 0 1 1 4.3 2.5c-.9.5-1.5 1.1-1.5 2.1v.6"/><circle class="dotf" cx="12" cy="17.6" r="1.1"/></svg></span><b>নিয়ম</b></button>
+        <button class="rtile cloud-only" id="rail-tourney" aria-label="টুর্নামেন্ট"><span class="ri">🏆</span><b>টুর্নামেন্ট</b></button>
         <button class="rtile hidden" id="btn-resume"><span class="ri">▶</span><b>আগের খেলা</b><small class="sub"></small></button>
         <button class="rtile pg hidden" id="btn-pg"><span class="ri pg-ic">▶</span><b class="tx">Play Games</b></button>
       </aside>
@@ -529,6 +530,22 @@
   <div class="overlay hidden" id="ov-msg">
     <div class="sheet"><p id="msg-text"></p><button class="primary" id="msg-ok">ঠিক আছে</button></div>
   </div>
+  <!-- v100: Daily Challenges -->
+  <div class="overlay hidden" id="ov-challenges" role="dialog" aria-label="ডেইলি চ্যালেঞ্জ">
+    <div class="sheet v100-sheet">
+      <div class="sh-head"><span class="sh-t">🎯 ডেইলি চ্যালেঞ্জ</span><button class="x" id="ch-x" aria-label="বন্ধ">✕</button></div>
+      <p class="v100-sub">প্রতিদিন নতুন মিশন পূরণ করে কয়েন ও XP সংগ্রহ করো।</p>
+      <div class="v100-list" id="ch-list"></div>
+    </div>
+  </div>
+  <!-- v100: Tournaments -->
+  <div class="overlay hidden" id="ov-tournaments" role="dialog" aria-label="টুর্নামেন্ট">
+    <div class="sheet v100-sheet">
+      <div class="sh-head"><span class="sh-t">🏆 টুর্নামেন্ট</span><button class="x" id="tr-x" aria-label="বন্ধ">✕</button></div>
+      <p class="v100-sub">অনলাইনে খেলে লিডারবোর্ডে টপ-৩-এ থাকো, জিতো বড় পুরস্কার!</p>
+      <div class="v100-list" id="tr-list"></div>
+    </div>
+  </div>
   <!-- v87: the game's own question box, in place of the browser's confirm and prompt -->
   <div class="overlay hidden" id="ov-ask">
     <div class="sheet ask-card" role="alertdialog" aria-modal="true" aria-labelledby="ask-text">
@@ -541,6 +558,6 @@
   <div class="netbar hidden" id="netbar"></div>
 </div>
 <script src="vendor/peerjs.min.js"></script>
-<script type="module" src="src/app.js?v=99"></script>
+<script type="module" src="src/app.js?v=100"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#160e3d">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <title>লুডু আড্ডা: অ্যাডমিন</title>
-<link rel="stylesheet" href="admin.css?v=99">
+<link rel="stylesheet" href="admin.css?v=100">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -114,6 +114,17 @@
       <section id="tab-events" class="page hidden">
         <div class="bar"><p class="hint" style="margin:0">ইভেন্ট চলার সময় খেলায় কয়েন গুণ হয় (১ থেকে ৫ গুণ) আর ডেইলি বোনাসে বাড়তি কয়েন যোগ হয়। খেলার হোম স্ক্রিনে ইভেন্টের নাম দেখায়।</p><button id="btn-double-hour">⚡ ডাবল কয়েন ১ ঘণ্টা</button><button class="primary" id="btn-new-event">+ নতুন ইভেন্ট</button></div>
         <div class="list" id="event-list"></div>
+      </section>
+
+      <section id="tab-challenges" class="page hidden">
+        <div class="kpis small" id="ch-kpis"></div>
+        <div class="bar"><p class="hint" style="margin:0">প্রতিদিন বাংলাদেশ সময় অনুযায়ী অটো রিসেট হয়। এখান থেকে যেকোনো চ্যালেঞ্জের নাম, টার্গেট, কয়েন ও XP লাইভ বদলাতে পারবে।</p><button class="primary" id="btn-new-challenge">+ নতুন চ্যালেঞ্জ</button></div>
+        <div class="list" id="ch-admin-list"></div>
+      </section>
+
+      <section id="tab-tournaments" class="page hidden">
+        <div class="bar"><p class="hint" style="margin:0">লিডারবোর্ড টুর্নামেন্ট: নির্ধারিত সময়ে অনলাইন খেলে বেশি পয়েন্ট পেলে ১ম/২য়/৩য় প্রাইজ কয়েন অটো বিতরণ হবে। Cancel করলে সবার এন্ট্রি ফি ফেরত যাবে।</p><button class="primary" id="btn-new-tourney">+ নতুন টুর্নামেন্ট</button></div>
+        <div class="list" id="tr-admin-list"></div>
       </section>
 
       <section id="tab-offers" class="page hidden">
@@ -263,6 +274,6 @@
 <div class="drawer hidden" id="drawer"><div class="drawer-card glass" id="drawer-card"></div></div>
 <div class="toast hidden" id="toast"></div>
 
-<script type="module" src="admin.js?v=99"></script>
+<script type="module" src="admin.js?v=100"></script>
 </body>
 </html>
