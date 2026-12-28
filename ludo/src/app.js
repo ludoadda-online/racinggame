@@ -1,26 +1,26 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=102';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=102';
-import { Board, PAL } from './board.js?v=102';
-import { sfx, sound, setSound } from './sound.js?v=102';
-import { chooseMove } from './bot.js?v=102';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=102';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=102';
-import { music } from './music.js?v=102';
-import { VoiceHost, VoiceClient } from './voice.js?v=102';
-import { cloud } from './cloud.js?v=102';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=102';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=102';
-import * as FV from './funvoice.js?v=102';
-import { CONFIG } from './config.js?v=102';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=102';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=102';
-import { fillAbout } from './about.js?v=102';
-import { probe, Door } from './match.js?v=102';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=102';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=102';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=102';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=102';
+import * as R from './rules.js?v=103';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=103';
+import { Board, PAL } from './board.js?v=103';
+import { sfx, sound, setSound } from './sound.js?v=103';
+import { chooseMove } from './bot.js?v=103';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=103';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=103';
+import { music } from './music.js?v=103';
+import { VoiceHost, VoiceClient } from './voice.js?v=103';
+import { cloud } from './cloud.js?v=103';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=103';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=103';
+import * as FV from './funvoice.js?v=103';
+import { CONFIG } from './config.js?v=103';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=103';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=103';
+import { fillAbout } from './about.js?v=103';
+import { probe, Door } from './match.js?v=103';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=103';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=103';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=103';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=103';
 
 const $ = s => document.querySelector(s);
 // 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
@@ -4201,8 +4201,10 @@ function wire() {
   $('#tab-me').onclick = () => $('#btn-profile').click();
   $('#rail-wheel').onclick = () => { sfx.click(); openChallenges(); };
   if ($('#rail-tourney')) $('#rail-tourney').onclick = () => { sfx.click(); openTournaments(); };
-  if ($('#ch-x')) $('#ch-x').onclick = () => overlay('challenges', false);
+  if ($('#dc-x')) $('#dc-x').onclick = () => overlay('challenges', false);
   if ($('#tr-x')) $('#tr-x').onclick = () => overlay('tournaments', false);
+  if ($('#ov-challenges')) $('#ov-challenges').onclick = e => { if (e.target.id === 'ov-challenges') overlay('challenges', false); };
+  if ($('#ov-tournaments')) $('#ov-tournaments').onclick = e => { if (e.target.id === 'ov-tournaments') overlay('tournaments', false); };
   $('#qb-friends').onclick = () => openFriends();
   $('#qb-shop').onclick = () => openShop();
   $('#qb-notes').onclick = () => openNotes();
@@ -4311,10 +4313,11 @@ function openLink(q) {
   return true;
 }
 // ---------- v100: Daily Challenges & Tournaments ----------
+const V103_LOC = { bn: 'bn-BD', en: 'en-US', hi: 'hi-IN', ur: 'ur-PK', ar: 'ar-SA-u-nu-latn' };
 async function openChallenges() {
   if (!C.on()) { message('ডেইলি চ্যালেঞ্জ দেখতে অনলাইন একাউন্টে ঢোকো।'); return; }
   overlay('challenges', true);
-  const box = $('#ch-list');
+  const box = $('#dc-list');
   box.innerHTML = '<p class="v100-empty">লোড হচ্ছে…</p>';
   try {
     const r = await cloud.dailyChallenges();
@@ -4363,19 +4366,21 @@ async function openTournaments() {
     const items = r.items || [];
     if (!items.length) { box.innerHTML = '<p class="v100-empty">এখন কোনো টুর্নামেন্ট চলছে না।</p>'; return; }
     const ST = { live: 'লাইভ', open: 'খোলা', ended: 'শেষ' };
+    const loc = V103_LOC[getLang()] || 'en-US';
     box.innerHTML = items.map(t => {
       const me = t.my_entry;
       const canLeave = me && t.status === 'open';
       const canJoin = !me && (t.status === 'open' || t.status === 'live') && t.joined_count < t.max_players;
       const btn = me
-        ? (canLeave ? `<button class="v100-btn out" data-leave="${esc(t.id)}">বের হও</button>` : `<span class="v100-pill is-live">জয়েন আছ (${bn(me.score)} প.)</span>`)
+        ? (canLeave ? `<button class="v100-btn out" data-leave="${esc(t.id)}">বের হও</button>` : `<span class="v100-pill is-joined">জয়েন আছ (${bn(me.score)} প.)</span>`)
         : canJoin ? `<button class="v100-btn" data-join="${esc(t.id)}">${t.entry_fee > 0 ? `জয়েন · ${bn(t.entry_fee)}` : 'ফ্রি জয়েন'}</button>`
         : `<span class="v100-pill is-ended">${t.status === 'ended' ? 'শেষ' : 'পূর্ণ'}</span>`;
+      const endTxt = new Date(t.ends_at).toLocaleString(loc, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
       const lb = (t.leaders || []).slice(0, 5).map((l, i) => `<div><span>${['🥇','🥈','🥉'][i] || (bn(i+1)+'.')} ${esc(l.name)}</span><b>${bn(l.score)} প. (${bn(l.wins)} জয়)</b></div>`).join('');
       return `<div class="v100-card${t.status === 'live' ? ' is-live' : ''}">
-        <div class="v100-row"><b>🏆 ${esc(t.title)}</b><span class="v100-pill is-${esc(t.status)}">${ST[t.status] || esc(t.status)}</span></div>
+        <div class="v100-row"><b>🏆 <span class="v100-tt">${esc(t.title)}</span></b><span class="v100-pill is-${esc(t.status)}"><span>${ST[t.status] || esc(t.status)}</span></span></div>
         <div class="v100-meta"><span>🏆 পুরস্কার: <b>${bn(t.prize_pool)} কয়েন</b></span><span>🎟 এন্ট্রি: <b>${t.entry_fee > 0 ? bn(t.entry_fee) : 'ফ্রি'}</b></span><span>👥 ${bn(t.joined_count)}/${bn(t.max_players)}</span></div>
-        <div class="v100-row"><small class="v100-time">⏰ শেষ: ${new Date(t.ends_at).toLocaleString('bn-BD', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</small>${btn}</div>
+        <div class="v100-row"><small class="v100-time">⏰ <span class="v100-el">শেষ হবে:</span> <span data-no-tr>${esc(endTxt)}</span></small>${btn}</div>
         ${lb ? `<div class="v100-lb">${lb}</div>` : ''}
       </div>`;
     }).join('');

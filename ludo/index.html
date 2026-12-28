@@ -22,7 +22,10 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
-<link rel="stylesheet" href="style.css?v=102">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap">
+<link rel="stylesheet" href="style.css?v=103">
 </head>
 <body>
 <noscript><div class="nojs"><h1>Ludo Adda</h1><p>Play Ludo online with friends: 1 vs 1, 2 vs 2, 3 or 4 players, against the AI or everyone on one phone. Ludo Adda needs JavaScript to run.</p><p><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="delete-account.html">Delete your account</a></p></div></noscript>
@@ -533,9 +536,9 @@
   <!-- v100: Daily Challenges -->
   <div class="overlay hidden" id="ov-challenges" role="dialog" aria-label="ডেইলি চ্যালেঞ্জ">
     <div class="sheet v100-sheet">
-      <div class="sh-head"><span class="sh-t">🎯 ডেইলি চ্যালেঞ্জ</span><button class="x" id="ch-x" aria-label="বন্ধ">✕</button></div>
+      <div class="sh-head"><span class="sh-t">🎯 ডেইলি চ্যালেঞ্জ</span><button class="x" id="dc-x" aria-label="বন্ধ">✕</button></div>
       <p class="v100-sub">প্রতিদিন নতুন মিশন পূরণ করে কয়েন ও XP সংগ্রহ করো।</p>
-      <div class="v100-list" id="ch-list"></div>
+      <div class="v100-list" id="dc-list"></div>
     </div>
   </div>
   <!-- v100: Tournaments -->
@@ -558,6 +561,6 @@
   <div class="netbar hidden" id="netbar"></div>
 </div>
 <script src="vendor/peerjs.min.js"></script>
-<script type="module" src="src/app.js?v=102"></script>
+<script type="module" src="src/app.js?v=103"></script>
 </body>
 </html>
