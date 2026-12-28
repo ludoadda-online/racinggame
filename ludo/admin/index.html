@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#160e3d">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <title>লুডু আড্ডা: অ্যাডমিন</title>
-<link rel="stylesheet" href="admin.css?v=111">
+<link rel="stylesheet" href="admin.css?v=112">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -123,7 +123,7 @@
       </section>
 
       <section id="tab-tournaments" class="page hidden">
-        <div class="bar"><p class="hint" style="margin:0">লিডারবোর্ড টুর্নামেন্ট: নির্ধারিত সময়ে অনলাইন খেলে বেশি পয়েন্ট পেলে ১ম/২য়/৩য় প্রাইজ কয়েন অটো বিতরণ হবে। Cancel করলে সবার এন্ট্রি ফি ফেরত যাবে।</p><button class="primary" id="btn-new-tourney">+ নতুন টুর্নামেন্ট</button></div>
+        <div class="bar"><p class="hint" style="margin:0">লিডারবোর্ড ও নকআউট টুর্নামেন্ট: পুরস্কার অটো বিতরণ ও কন্ট্রোল।</p><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><label class="toggle" title="খেলার মধ্যে রাউন্ড বাকি টাইমার দেখাবে কিনা"><input type="checkbox" id="tr-timer-tog"><i></i>⏱️ ম্যাচে রাউন্ড টাইমার</label><button class="primary" id="btn-new-tourney">+ নতুন টুর্নামেন্ট</button></div></div>
         <div class="list" id="tr-admin-list"></div>
       </section>
 
@@ -137,7 +137,7 @@
 
       <section id="tab-notify" class="page hidden">
         <div class="kpis small" id="nt-kpis" style="margin-bottom:12px"></div>
-        <div class="card glass" style="padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap" id="nt-tpls">
+        <div class="card glass" style="padding:10px 14px;margin-bottom:12px;display:flex;flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap" id="nt-tpls">
           <small class="muted" style="font-weight:700">⚡ দ্রুত টেমপ্লেট:</small>
           <button type="button" class="small" data-tpl="tourney_new">🏆 নতুন টুর্নামেন্ট</button>
           <button type="button" class="small" data-tpl="tourney_checkin">⏰ চেক-ইন রিমাইন্ডার</button>
@@ -308,6 +308,6 @@
 <div class="drawer hidden" id="drawer"><div class="drawer-card glass" id="drawer-card"></div></div>
 <div class="toast hidden" id="toast"></div>
 
-<script type="module" src="admin.js?v=111"></script>
+<script type="module" src="admin.js?v=112"></script>
 </body>
 </html>

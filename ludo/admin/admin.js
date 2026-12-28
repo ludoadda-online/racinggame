@@ -2,10 +2,10 @@
 // in Supabase (Authentication > Users), and works only for accounts listed in
 // the admins table. The database itself checks every change (row level
 // security), so this page can be public without risk.
-import { CONFIG, cloudConfigured } from '../src/config.js?v=111';
-import { Board, PAL } from '../src/board.js?v=111';
-import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=111';
-import { startLang, loc, tr } from './i18n.js?v=111';
+import { CONFIG, cloudConfigured } from '../src/config.js?v=112';
+import { Board, PAL } from '../src/board.js?v=112';
+import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=112';
+import { startLang, loc, tr } from './i18n.js?v=112';
 // v55: English by default, Bangla by the switch in the top bar
 await startLang();
 
@@ -160,7 +160,7 @@ function countUp(el, to, fmt = num) {
 async function boot() {
   if (!cloudConfigured()) { $('#setup').classList.remove('hidden'); $$('#login-form input, #btn-login').forEach(e => { e.disabled = true; }); return; }
   $('#btn-login').disabled = true;
-  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../vendor/supabase.min.js?v=111'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../vendor/supabase.min.js?v=112'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
   sb = globalThis.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { storageKey: 'ludo-admin', persistSession: true, autoRefreshToken: true } });
   const { data: { session } } = await sb.auth.getSession();
   $('#btn-login').disabled = false;
@@ -1651,6 +1651,16 @@ async function loadTournaments() {
   if (!box) return;
   try {
     const r = await rpc('admin_list_tournaments');
+    const tog = $('#tr-timer-tog');
+    if (tog) {
+      tog.checked = !!r.ko_round_timer_on;
+      tog.onchange = async () => {
+        try {
+          await rpc('admin_set_ko_timer', { p_on: tog.checked });
+          toast(tog.checked ? '⏱️ ম্যাচে রাউন্ড টাইমার চালু হয়েছে' : '⏱️ ম্যাচে রাউন্ড টাইমার বন্ধ হয়েছে');
+        } catch { tog.checked = !tog.checked; }
+      };
+    }
     box.innerHTML = (r.items || []).map(t => {
       const closed = t.status === 'ended' || t.status === 'cancelled';
       const isKO = t.format === 'knockout';
@@ -1777,6 +1787,7 @@ function editTournament(t) {
       <label>প্রতি রাউন্ডের সময় (মিনিট)<input id="mt-rmin" type="number" min="5" max="1440" value="${x.round_minutes || 30}"></label>
       <label>চেক-ইন টাইম / Walkover (মিনিট)<input id="mt-cmin" type="number" min="1" max="60" value="${x.checkin_minutes || 5}"></label>
       <label style="flex-direction:row;align-items:center;gap:8px"><input id="mt-t3" type="checkbox" ${x.third_place !== false ? 'checked' : ''} style="width:auto"> ৩য় স্থান প্লে-অফ ম্যাচ চালু</label>
+      <label style="flex-direction:row;align-items:center;gap:8px"><input id="mt-rtimer" type="checkbox" ${x.round_timer ? 'checked' : ''} style="width:auto"> ⏱️ ম্যাচের ভেতরে "রাউন্ড বাকি" টাইমার দেখাও</label>
     </div>
     <label id="mt-mode-lbl">মোড<select id="mt-mode">${Object.entries(TR_MODE).map(([k, v]) => `<option value="${k}" ${k === x.mode ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label>এন্ট্রি ফি (কয়েন, ০ = ফ্রি)<input id="mt-fee" type="number" min="0" max="100000" value="${x.entry_fee}"></label>
@@ -1818,6 +1829,7 @@ function editTournament(t) {
           p_round_minutes: +m.querySelector('#mt-rmin').value || 30,
           p_checkin_minutes: +m.querySelector('#mt-cmin').value || 5,
           p_third_place: !!m.querySelector('#mt-t3').checked,
+          p_round_timer: !!m.querySelector('#mt-rtimer').checked,
         });
         if (!res.ok) { toast('ভুল তথ্য: ' + res.reason, true); return; }
         closeModal(); toast('টুর্নামেন্ট সেভ হয়েছে'); loadTournaments();

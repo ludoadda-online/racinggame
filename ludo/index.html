@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap">
-<link rel="stylesheet" href="style.css?v=111">
+<link rel="stylesheet" href="style.css?v=112">
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" focusable="false">
@@ -346,7 +346,8 @@
   <!-- online lobby -->
   <section id="scr-lobby" class="screen hidden">
     <button class="back" id="btn-lobby-leave" aria-label="বেরিয়ে যাও"><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></svg></button>
-    <h2>রুম</h2>
+    <h2 id="lobby-h2">রুম</h2>
+    <div class="ko-arena-card hidden" id="ko-arena-card"></div>
     <div class="room-ticket"><small>রুম কোড</small><div class="room-code" id="room-code">-----</div></div>
     <div class="share-row">
       <button id="btn-share"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="6" r="2.6"/><circle cx="17.5" cy="18" r="2.6"/><path d="M8.3 10.8 15.2 7.2M8.3 13.2l6.9 3.6"/></svg>লিংক পাঠাও</button>
@@ -447,6 +448,7 @@
       <div class="trophy-wrap"><i class="rays"></i><div class="trophy">🏆</div></div>
       <div class="res-congrats hidden" id="res-congrats">🎊 অভিনন্দন! 🎊</div>
       <h2 id="res-title"></h2>
+      <div class="ko-res-hero hidden" id="ko-res-hero"></div>
       <p class="res-why hidden" id="res-why"></p>
       <div class="res-coins hidden" id="res-coins"></div>
       <ol id="res-list"></ol>
@@ -742,6 +744,6 @@
   <div class="netbar hidden" id="netbar"></div>
 </div>
 <script src="vendor/peerjs.min.js"></script>
-<script type="module" src="src/app.js?v=111"></script>
+<script type="module" src="src/app.js?v=112"></script>
 </body>
 </html>
