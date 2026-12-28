@@ -714,6 +714,33 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+create or replace function public.admin_reschedule_match(p_match_id uuid, p_starts_at timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m public.tournament_matches; t public.tournaments;
+begin
+  perform public.admin_check();
+  select * into m from public.tournament_matches where id = p_match_id for update;
+  if m.id is null or m.status not in ('pending', 'checkin') then
+    return jsonb_build_object('ok', false, 'reason', 'cannot_reschedule');
+  end if;
+  select * into t from public.tournaments where id = m.tournament_id;
+  update public.tournament_matches set
+    starts_at = p_starts_at,
+    checkin_ends_at = p_starts_at + make_interval(mins => t.checkin_minutes),
+    ends_at = p_starts_at + make_interval(mins => t.round_minutes)
+  where id = m.id;
+  if m.p1_uid is not null then
+    insert into public.notifications (user_id, kind, title, body, data)
+    values (m.p1_uid, 'admin', 'ম্যাচের সময় বদলেছে', t.title || '-এ তোমার ম্যাচের নতুন সময় নির্ধারণ করা হয়েছে।', jsonb_build_object('tournament', t.id, 'match', m.id));
+  end if;
+  if m.p2_uid is not null then
+    insert into public.notifications (user_id, kind, title, body, data)
+    values (m.p2_uid, 'admin', 'ম্যাচের সময় বদলেছে', t.title || '-এ তোমার ম্যাচের নতুন সময় নির্ধারণ করা হয়েছে।', jsonb_build_object('tournament', t.id, 'match', m.id));
+  end if;
+  perform public.admin_note('tm_resched', null, jsonb_build_object('match', p_match_id, 'starts_at', p_starts_at));
+  return jsonb_build_object('ok', true);
+end $$;
+
 create or replace function public.admin_list_tournaments() returns jsonb
 language plpgsql volatile security definer set search_path = public as $$
 begin
