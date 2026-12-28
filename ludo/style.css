@@ -2482,3 +2482,21 @@ html.rtl .v100-card { text-align: right; }
 .v100-lb div { display: flex; justify-content: space-between; gap: 8px; }
 .v100-lb b { color: #fde047 !important; }
 .v100-empty { text-align: center; color: #e2e8f0 !important; padding: 20px 8px; font-size: 14.5px; font-weight: 700; }
+
+/* ---------- v104: glossy 3D metallic vector icons ---------- */
+@keyframes v104HeroFloat {
+  0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 4px 10px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(251,191,36,.35)); }
+  50% { transform: translateY(-3px) scale(1.06); filter: drop-shadow(0 7px 14px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(251,191,36,.68)); }
+}
+.ico3d { display: inline-block; flex-shrink: 0; vertical-align: middle; }
+.ico3d-hero { width: 38px; height: 38px; margin-inline-end: 8px; animation: v104HeroFloat 2.6s ease-in-out infinite; }
+.ico3d-rail { width: 34px; height: 34px; filter: drop-shadow(0 3px 6px rgba(0,0,0,.45)); transition: transform .18s cubic-bezier(.2,1.3,.3,1); }
+.rtile:hover .ico3d-rail, .rtile:active .ico3d-rail { transform: scale(1.12) translateY(-1px); }
+.ri.ri-3d { display: grid; place-items: center; line-height: 1; }
+.ico3d-tt { width: 25px; height: 25px; filter: drop-shadow(0 2px 5px rgba(0,0,0,.55)); }
+.ico3d-sm { width: 17px; height: 17px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+.ico3d-medal { width: 19px; height: 19px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.45)); }
+.v100-th { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.v100-m { display: inline-flex; align-items: center; gap: 4px; }
+.sheet.v100-sheet .sh-head { gap: 2px; }
+.sheet.v100-sheet .x svg { display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }

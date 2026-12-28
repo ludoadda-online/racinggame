@@ -1,26 +1,26 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=103';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=103';
-import { Board, PAL } from './board.js?v=103';
-import { sfx, sound, setSound } from './sound.js?v=103';
-import { chooseMove } from './bot.js?v=103';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=103';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=103';
-import { music } from './music.js?v=103';
-import { VoiceHost, VoiceClient } from './voice.js?v=103';
-import { cloud } from './cloud.js?v=103';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=103';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=103';
-import * as FV from './funvoice.js?v=103';
-import { CONFIG } from './config.js?v=103';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=103';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=103';
-import { fillAbout } from './about.js?v=103';
-import { probe, Door } from './match.js?v=103';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=103';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=103';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=103';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=103';
+import * as R from './rules.js?v=104';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=104';
+import { Board, PAL } from './board.js?v=104';
+import { sfx, sound, setSound } from './sound.js?v=104';
+import { chooseMove } from './bot.js?v=104';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=104';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=104';
+import { music } from './music.js?v=104';
+import { VoiceHost, VoiceClient } from './voice.js?v=104';
+import { cloud } from './cloud.js?v=104';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=104';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=104';
+import * as FV from './funvoice.js?v=104';
+import { CONFIG } from './config.js?v=104';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=104';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=104';
+import { fillAbout } from './about.js?v=104';
+import { probe, Door } from './match.js?v=104';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=104';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=104';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=104';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=104';
 
 const $ = s => document.querySelector(s);
 // 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
@@ -4314,6 +4314,15 @@ function openLink(q) {
 }
 // ---------- v100: Daily Challenges & Tournaments ----------
 const V103_LOC = { bn: 'bn-BD', en: 'en-US', hi: 'hi-IN', ur: 'ur-PK', ar: 'ar-SA-u-nu-latn' };
+const ico3d = (id, cls = 'ico3d-sm') => `<svg class="ico3d ${cls}" aria-hidden="true"><use href="#ico3d-${id}"/></svg>`;
+function splitTourneyTitle(raw) {
+  const s = String(raw || '').trim();
+  const map = [['🔥', 'flame'], ['⚡', 'bolt'], ['👑', 'crown'], ['💎', 'diamond'], ['🏆', 'trophy'], ['🎯', 'target']];
+  for (const [em, id] of map) {
+    if (s.startsWith(em)) return { id, text: s.slice(em.length).trim() };
+  }
+  return { id: 'trophy', text: s };
+}
 async function openChallenges() {
   if (!C.on()) { message('ডেইলি চ্যালেঞ্জ দেখতে অনলাইন একাউন্টে ঢোকো।'); return; }
   overlay('challenges', true);
@@ -4330,9 +4339,9 @@ async function openChallenges() {
         : x.done ? `<button class="v100-btn" data-claim="${esc(x.id)}">সংগ্রহ করো</button>`
         : `<span class="v100-pill">${bn(x.progress)}/${bn(x.target)}</span>`;
       return `<div class="v100-card${x.done ? ' done' : ''}">
-        <div class="v100-row"><b>${esc(x.title)}</b>${act}</div>
+        <div class="v100-row"><b class="v100-th">${ico3d('target', 'ico3d-tt')}<span class="v100-tt">${esc(x.title)}</span></b>${act}</div>
         <div class="v100-bar"><i style="width:${pct}%"></i></div>
-        <div class="v100-meta"><span><span class="coin"></span> ${bn(x.reward_coins)} কয়েন${x.reward_xp ? ` · +${bn(x.reward_xp)} XP` : ''}</span><span>${bn(x.progress)} / ${bn(x.target)}</span></div>
+        <div class="v100-meta"><span class="v100-m">${ico3d('coin')} ${bn(x.reward_coins)} কয়েন${x.reward_xp ? ` · +${bn(x.reward_xp)} XP` : ''}</span><span>${bn(x.progress)} / ${bn(x.target)}</span></div>
       </div>`;
     }).join('');
     box.querySelectorAll('[data-claim]').forEach(btn => btn.onclick = async () => {
@@ -4376,11 +4385,12 @@ async function openTournaments() {
         : canJoin ? `<button class="v100-btn" data-join="${esc(t.id)}">${t.entry_fee > 0 ? `জয়েন · ${bn(t.entry_fee)}` : 'ফ্রি জয়েন'}</button>`
         : `<span class="v100-pill is-ended">${t.status === 'ended' ? 'শেষ' : 'পূর্ণ'}</span>`;
       const endTxt = new Date(t.ends_at).toLocaleString(loc, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-      const lb = (t.leaders || []).slice(0, 5).map((l, i) => `<div><span>${['🥇','🥈','🥉'][i] || (bn(i+1)+'.')} ${esc(l.name)}</span><b>${bn(l.score)} প. (${bn(l.wins)} জয়)</b></div>`).join('');
+      const tt = splitTourneyTitle(t.title);
+      const lb = (t.leaders || []).slice(0, 5).map((l, i) => `<div><span class="v100-m">${i < 3 ? ico3d('m' + (i + 1), 'ico3d-medal') : (bn(i + 1) + '.')} ${esc(l.name)}</span><b>${bn(l.score)} প. (${bn(l.wins)} জয়)</b></div>`).join('');
       return `<div class="v100-card${t.status === 'live' ? ' is-live' : ''}">
-        <div class="v100-row"><b>🏆 <span class="v100-tt">${esc(t.title)}</span></b><span class="v100-pill is-${esc(t.status)}"><span>${ST[t.status] || esc(t.status)}</span></span></div>
-        <div class="v100-meta"><span>🏆 পুরস্কার: <b>${bn(t.prize_pool)} কয়েন</b></span><span>🎟 এন্ট্রি: <b>${t.entry_fee > 0 ? bn(t.entry_fee) : 'ফ্রি'}</b></span><span>👥 ${bn(t.joined_count)}/${bn(t.max_players)}</span></div>
-        <div class="v100-row"><small class="v100-time">⏰ <span class="v100-el">শেষ হবে:</span> <span data-no-tr>${esc(endTxt)}</span></small>${btn}</div>
+        <div class="v100-row"><b class="v100-th">${ico3d(tt.id, 'ico3d-tt')}<span class="v100-tt">${esc(tt.text)}</span></b><span class="v100-pill is-${esc(t.status)}"><span>${ST[t.status] || esc(t.status)}</span></span></div>
+        <div class="v100-meta"><span class="v100-m">${ico3d('coin')} পুরস্কার: <b>${bn(t.prize_pool)} কয়েন</b></span><span class="v100-m">${ico3d('ticket')} এন্ট্রি: <b>${t.entry_fee > 0 ? bn(t.entry_fee) : 'ফ্রি'}</b></span><span class="v100-m">${ico3d('users')} ${bn(t.joined_count)}/${bn(t.max_players)}</span></div>
+        <div class="v100-row"><small class="v100-time v100-m">${ico3d('clock')} <span class="v100-el">শেষ হবে:</span> <span data-no-tr>${esc(endTxt)}</span></small>${btn}</div>
         ${lb ? `<div class="v100-lb">${lb}</div>` : ''}
       </div>`;
     }).join('');
