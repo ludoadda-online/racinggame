@@ -1,26 +1,26 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=105';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=105';
-import { Board, PAL } from './board.js?v=105';
-import { sfx, sound, setSound } from './sound.js?v=105';
-import { chooseMove } from './bot.js?v=105';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=105';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=105';
-import { music } from './music.js?v=105';
-import { VoiceHost, VoiceClient } from './voice.js?v=105';
-import { cloud } from './cloud.js?v=105';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=105';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=105';
-import * as FV from './funvoice.js?v=105';
-import { CONFIG } from './config.js?v=105';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=105';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=105';
-import { fillAbout } from './about.js?v=105';
-import { probe, Door } from './match.js?v=105';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=105';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=105';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=105';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=105';
+import * as R from './rules.js?v=106';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=106';
+import { Board, PAL } from './board.js?v=106';
+import { sfx, sound, setSound } from './sound.js?v=106';
+import { chooseMove } from './bot.js?v=106';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=106';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=106';
+import { music } from './music.js?v=106';
+import { VoiceHost, VoiceClient } from './voice.js?v=106';
+import { cloud } from './cloud.js?v=106';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=106';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=106';
+import * as FV from './funvoice.js?v=106';
+import { CONFIG } from './config.js?v=106';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=106';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=106';
+import { fillAbout } from './about.js?v=106';
+import { probe, Door } from './match.js?v=106';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=106';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=106';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=106';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=106';
 
 const $ = s => document.querySelector(s);
 // 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
@@ -187,6 +187,7 @@ function message(text, then) {
   $('#msg-text').textContent = text;
   overlay('msg', true);
   $('#msg-ok').onclick = () => { overlay('msg', false); then && then(); };
+  $('#ov-msg').onclick = e => { if (e.target.id === 'ov-msg') { overlay('msg', false); then && then(); } };
 }
 // v87: the game's own question box in place of the browser's confirm() and prompt(), which can't be shown
 // in the player's language or styled. Resolves true/false, or with input: the typed text / null.
