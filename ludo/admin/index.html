@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#160e3d">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <title>লুডু আড্ডা: অ্যাডমিন</title>
-<link rel="stylesheet" href="admin.css?v=117">
+<link rel="stylesheet" href="admin.css?v=118">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -123,8 +123,22 @@
       </section>
 
       <section id="tab-tournaments" class="page hidden">
-        <div class="bar"><p class="hint" style="margin:0">লিডারবোর্ড ও নকআউট টুর্নামেন্ট: পুরস্কার অটো বিতরণ ও কন্ট্রোল।</p><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><label class="toggle" title="খেলার মধ্যে রাউন্ড বাকি টাইমার দেখাবে কিনা"><input type="checkbox" id="tr-timer-tog"><i></i>⏱️ ম্যাচে রাউন্ড টাইমার</label><button class="primary" id="btn-new-tourney">+ নতুন টুর্নামেন্ট</button></div></div>
-        <div class="list" id="tr-admin-list"></div>
+        <div class="kpis small" id="tr-kpis"></div>
+        <div class="card glass toolbar td-toolbar">
+          <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="tr-q" type="search" placeholder="টুর্নামেন্ট, রুম কোড বা খেলোয়াড় খোঁজো" autocomplete="off"></div>
+          <div class="chips" id="tr-filter">
+            <button data-f="all" class="on">সবগুলো</button>
+            <button data-f="live">🔴 লাইভ</button>
+            <button data-f="open">🟢 খোলা</button>
+            <button data-f="draft">⚪ ড্রাফট</button>
+            <button data-f="ended">🏁 শেষ / বাতিল</button>
+          </div>
+          <div class="td-top-acts">
+            <label class="toggle" title="খেলার মধ্যে রাউন্ড বাকি টাইমার দেখাবে কিনা"><input type="checkbox" id="tr-timer-tog"><i></i>⏱️ ম্যাচে রাউন্ড টাইমার</label>
+            <button class="primary" id="btn-new-tourney">+ নতুন টুর্নামেন্ট</button>
+          </div>
+        </div>
+        <div class="list td-list" id="tr-admin-list"></div>
       </section>
 
       <section id="tab-offers" class="page hidden">
@@ -308,6 +322,6 @@
 <div class="drawer hidden" id="drawer"><div class="drawer-card glass" id="drawer-card"></div></div>
 <div class="toast hidden" id="toast"></div>
 
-<script type="module" src="admin.js?v=117"></script>
+<script type="module" src="admin.js?v=118"></script>
 </body>
 </html>

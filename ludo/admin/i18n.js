@@ -62,12 +62,12 @@ function walk(node) {
   if (node.nodeType !== 1) return;
   const tag = node.tagName;
   if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || (tag === 'INPUT' && node.type !== 'button')) {
-    if (tag === 'INPUT' || tag === 'TEXTAREA') for (const a of ATTRS) { const v = node.getAttribute(a); if (v && HAS_BN.test(v)) node.setAttribute(a, tr(v)); }
+    if (tag === 'INPUT' || tag === 'TEXTAREA') for (const a of ATTRS) { const v = node.getAttribute(a); if (v && HAS_BN.test(v)) { const t = tr(v); if (t !== v) node.setAttribute(a, t); } }
     return;
   }
   // a player's own words (names, chat, news text) stay as written
   if (node.isContentEditable || node.hasAttribute('data-no-tr')) return;
-  for (const a of ATTRS) { const v = node.getAttribute(a); if (v && HAS_BN.test(v)) node.setAttribute(a, tr(v)); }
+  for (const a of ATTRS) { const v = node.getAttribute(a); if (v && HAS_BN.test(v)) { const t = tr(v); if (t !== v) node.setAttribute(a, t); } }
   for (let c = node.firstChild; c; c = c.nextSibling) walk(c);
 }
 
@@ -79,7 +79,7 @@ export async function startLang() {
   document.documentElement.lang = l;
   if (l === 'en') {
     // the game's own English fills in item names and game words the panel shows from the database
-    const [mod, game] = await Promise.all([import('./lang-en.js?v=117'), import('../src/lang/en.js?v=117').catch(() => ({}))]);
+    const [mod, game] = await Promise.all([import('./lang-en.js?v=118'), import('../src/lang/en.js?v=118').catch(() => ({}))]);
     dict = nfcKeys({ ...(game.default || {}), ...mod.default }); whole = nfcKeys(mod.whole || {}); rules = nfcRules(mod.rules || []);
     lang = 'en';
     window.confirm = m => _confirm(tr(m));
@@ -90,7 +90,7 @@ export async function startLang() {
     new MutationObserver(list => {
       for (const m of list) {
         if (m.type === 'characterData') walk(m.target);
-        else if (m.type === 'attributes') { const v = m.target.getAttribute(m.attributeName); if (v && HAS_BN.test(v)) m.target.setAttribute(m.attributeName, tr(v)); }
+        else if (m.type === 'attributes') { const v = m.target.getAttribute(m.attributeName); if (v && HAS_BN.test(v)) { const t = tr(v); if (t !== v) m.target.setAttribute(m.attributeName, t); } }
         else m.addedNodes.forEach(walk);
       }
     }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
