@@ -1769,10 +1769,24 @@ function trBracketHtml(ms, maxR) {
 function trPlayersHtml(t, isKO) {
   const leaders = t.leaders || [];
   if (!leaders.length) return '<p class="hint" style="margin:4px 0">এখনো কোনো খেলোয়াড় জয়েন করেনি।</p>';
-  return `<div class="top-list">${leaders.slice(0, 30).map((l, i) => `
+  const is2v2Open = t.mode === '2v2' && t.status === 'open' && !t.bracket_locked;
+  const solos = is2v2Open ? leaders.filter(l => !l.partner_uid) : [];
+  const pairBar = is2v2Open && solos.length >= 2 ? `<div class="td-pair-bar">
+    <b>🤝 ম্যানুয়াল টিম জুটি করো:</b>
+    <select data-pair-a="${esc(t.id)}">${solos.map(s => `<option value="${esc(s.user_id)}">${esc(s.name)}</option>`).join('')}</select>
+    <span>+</span>
+    <select data-pair-b="${esc(t.id)}">${solos.slice().reverse().map(s => `<option value="${esc(s.user_id)}">${esc(s.name)}</option>`).join('')}</select>
+    <button type="button" class="primary" data-pair-go="${esc(t.id)}">জুটি লক করো</button>
+  </div>` : '';
+  return `${pairBar}<div class="top-list">${leaders.slice(0, 64).map((l, i) => `
     <div class="top-row" style="--i:${i};cursor:default">
       <span class="rk">${i + 1}</span>
-      <span class="nm" style="display:flex;align-items:center;gap:6px">${plLink(l.user_id, l.name, '', 'pbtn')} <small style="color:var(--dim)">${num(l.wins)} জয় · ${num(l.played)} ম্যাচ</small></span>
+      <span class="nm" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        ${plLink(l.user_id, l.name, '', 'pbtn')}
+        ${l.partner_uid ? `<span class="td-tm-pill">🤝 টিম #${num(l.team_no || 0)}: ${esc(l.partner_name || 'Partner')}</span>` : ''}
+        ${is2v2Open && l.partner_uid ? `<button type="button" class="td-unpair-btn" data-unpair-t="${esc(t.id)}" data-unpair-u="${esc(l.user_id)}">ভাঙো</button>` : ''}
+        <small style="color:var(--dim)">${num(l.wins)} জয় · ${num(l.played)} ম্যাচ</small>
+      </span>
       <b class="coinv" style="color:${l.prize_won ? '#ffe08a' : '#94a3b8'}">${isKO ? (l.rank ? `#${l.rank}` : `${num(l.wins)} জয়`) : `${num(l.score)} প.`}${l.prize_won ? ` · ${num(l.prize_won)}` : ''}</b>
     </div>`).join('')}</div>`;
 }
@@ -1831,6 +1845,7 @@ function renderTournaments() {
     const ruleBadges = [
       t.variant === 'quick' ? '<span class="td-badge rule">⚡ দ্রুত লুডু</span>' : '',
       t.win_rule === 'kill1' ? '<span class="td-badge rule">💥 ১ কাটায় জয়</span>' : (t.win_rule === 'home1' ? '<span class="td-badge rule">🏠 ১ ঘরে জয়</span>' : ''),
+      t.mode === '2v2' ? `<span class="td-badge ${t.allow_team_invite && _trLastData.tourney_team_invite_on !== false ? 'open' : 'draft'}">🤝 ${t.allow_team_invite && _trLastData.tourney_team_invite_on !== false ? 'টিম ইনভাইট চালু' : 'টিম ইনভাইট বন্ধ'}</span>` : '',
     ].filter(Boolean).join('');
     const podium = closed && (t.leaders || []).length ? `<div class="td-podium-row">
       <div class="td-podium">${(t.leaders || []).slice(0, 3).map((l, idx) => `<span class="td-pod r${idx + 1}">${['🥇', '🥈', '🥉'][idx]} ${esc(l.name)}${l.prize_won ? ` · ${num(l.prize_won)}` : ''}</span>`).join('')}</div>
@@ -1964,6 +1979,21 @@ function renderTournaments() {
     toast(res.ok ? `শেষ! মোট ${num(res.paid_total)} কয়েন পুরস্কার দেওয়া হয়েছে` : 'হলো না', !res.ok);
     loadTournaments();
   });
+  box.querySelectorAll('[data-pair-go]').forEach(b => b.onclick = async () => {
+    const tid = b.dataset.pairGo;
+    const u1 = box.querySelector(`[data-pair-a="${tid}"]`)?.value;
+    const u2 = box.querySelector(`[data-pair-b="${tid}"]`)?.value;
+    if (!u1 || !u2 || u1 === u2) { toast('দুজনে আলাদা খেলোয়াড় বাছাই করো', true); return; }
+    const res = await rpc('admin_pair_tourney_team', { p_tid: tid, p_u1: u1, p_u2: u2 });
+    toast(res.ok ? `🤝 টিম #${num(res.team_no)} লক করা হয়েছে!` : ('হয়নি: ' + (res.reason || '')), !res.ok);
+    loadTournaments();
+  });
+  box.querySelectorAll('[data-unpair-t]').forEach(b => b.onclick = async () => {
+    if (!await askA('এই 2v2 টিম জুটিটি ভেঙে দেবে?')) return;
+    const res = await rpc('admin_unpair_tourney_team', { p_tid: b.dataset.unpairT, p_uid: b.dataset.unpairU });
+    toast(res.ok ? 'টিম ভেঙে দেওয়া হয়েছে' : ('হয়নি: ' + (res.reason || '')), !res.ok);
+    loadTournaments();
+  });
   box.querySelectorAll('[data-can-tr]').forEach(b => b.onclick = async () => {
     if (!await askA('টুর্নামেন্ট বাতিল করে সবার এন্ট্রি ফি ফেরত দেবে?')) return;
     const res = await rpc('admin_cancel_tournament', { p_id: b.dataset.canTr });
@@ -1978,6 +2008,17 @@ async function loadTournaments() {
   try {
     const r = await rpc('admin_list_tournaments');
     _trLastData = r;
+    const tiTog = $('#tr-team-inv-tog');
+    if (tiTog) {
+      tiTog.checked = r.tourney_team_invite_on !== false;
+      tiTog.onchange = async () => {
+        try {
+          await rpc('admin_set_team_invite', { p_on: tiTog.checked });
+          toast(tiTog.checked ? '🤝 2v2 টিম ইনভাইট সিস্টেম চালু হয়েছে' : '🤝 2v2 টিম ইনভাইট সিস্টেম বন্ধ হয়েছে');
+          renderTournaments();
+        } catch { tiTog.checked = !tiTog.checked; }
+      };
+    }
     const tog = $('#tr-timer-tog');
     if (tog) {
       tog.checked = !!r.ko_round_timer_on;
@@ -2125,6 +2166,7 @@ function editTournament(t) {
         <label>চেক-ইন টাইম / Walkover (মিনিট)<input id="mt-cmin" type="number" min="1" max="60" value="${x.checkin_minutes || 5}"></label>
         <label class="chk"><input id="mt-t3" type="checkbox" ${x.third_place !== false ? 'checked' : ''}> ৩য় স্থান প্লে-অফ ম্যাচ চালু</label>
         <label class="chk"><input id="mt-rtimer" type="checkbox" ${x.round_timer ? 'checked' : ''}> ⏱️ ম্যাচের ভেতরে "রাউন্ড বাকি" টাইমার দেখাও</label>
+        <label class="chk full" id="mt-tinv-lbl"><input id="mt-tinv" type="checkbox" ${x.allow_team_invite !== false ? 'checked' : ''}> 🤝 2v2: ফ্রেন্ড লিস্ট থেকে পার্টনার ইনভাইট করে টিম বানানো চালু</label>
       </div>
 
       <label>এন্ট্রি ফি (কয়েন, ০ = ফ্রি)<input id="mt-fee" type="number" min="0" max="100000" value="${x.entry_fee}">
@@ -2145,7 +2187,10 @@ function editTournament(t) {
       m.querySelector('#mt-apg-lbl').style.display = isWC ? '' : 'none';
       m.querySelector('#mt-max-lbl').style.display = isKO ? 'none' : '';
       m.querySelector('#mt-win-lbl').classList.toggle('full', isKO);
+      const tiLbl = m.querySelector('#mt-tinv-lbl');
+      if (tiLbl) tiLbl.style.display = m.querySelector('#mt-mode').value === '2v2' ? '' : 'none';
     };
+    m.querySelector('#mt-mode').onchange = syncFmt;
     const applyPlan = (plan, engine, usage) => {
       if (!plan) return;
       if (plan.title) m.querySelector('#mt-title').value = plan.title;
@@ -2233,6 +2278,7 @@ function editTournament(t) {
           p_win_rule: m.querySelector('#mt-win').value,
           p_group_count: fmt === 'worldcup' ? (+m.querySelector('#mt-gc').value || 0) : 0,
           p_advance_per_group: fmt === 'worldcup' ? (+m.querySelector('#mt-apg').value || 2) : 2,
+          p_allow_team_invite: !!m.querySelector('#mt-tinv')?.checked,
         });
         if (!res.ok) { toast('ভুল তথ্য: ' + res.reason, true); return; }
         closeModal(); toast('টুর্নামেন্ট সেভ হয়েছে'); loadTournaments();

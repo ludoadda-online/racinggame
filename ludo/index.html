@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap">
-<link rel="stylesheet" href="style.css?v=135">
+<link rel="stylesheet" href="style.css?v=136">
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" focusable="false">
@@ -812,6 +812,14 @@
       <div class="v100-list tr-cards-wrap" id="tr-list"></div>
     </div>
   </div>
+  <!-- v136: 2v2 Tournament Friend Team Picker -->
+  <div class="overlay hidden" id="ov-tm-pick" role="dialog" aria-label="2v2 টিমমেট বাছাই">
+    <div class="sheet v100-sheet tti-sheet">
+      <div class="sh-head"><span class="sh-t">🤝 2v2 টিমমেট বাছাই</span><button class="x" id="tm-pick-x" aria-label="বন্ধ"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <p class="v100-sub" id="tm-pick-sub">ফ্রেন্ড লিস্ট থেকে একজন বন্ধুকে ইনভাইট পাঠাও — সে Accept করলেই দুজন একই টিমে লক হয়ে যাবে।</p>
+      <div class="tti-pick-list" id="tm-pick-list"></div>
+    </div>
+  </div>
   <div class="overlay hidden" id="ov-msg">
     <div class="sheet"><p id="msg-text"></p><button class="primary" id="msg-ok">ঠিক আছে</button></div>
   </div>
@@ -827,6 +835,6 @@
   <div class="netbar hidden" id="netbar"></div>
 </div>
 <script src="vendor/peerjs.min.js"></script>
-<script type="module" src="src/app.js?v=135"></script>
+<script type="module" src="src/app.js?v=136"></script>
 </body>
 </html>

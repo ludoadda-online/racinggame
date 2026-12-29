@@ -1340,6 +1340,21 @@ export default {
   "🔥 আবার লড়ো": "🔥 Rematch",
   "🔥 আবার লড়ো (রুমে ফেরো)": "🔥 Rematch (Back to room)",
   "🚀 আবার খেলো": "🚀 Play Again",
+  "🤝 2v2 টিমমেট বাছাই": "🤝 Pick 2v2 Teammate",
+  "🤝 2v2 টিম ইনভাইট": "🤝 2v2 Team Invite",
+  "👥 বন্ধুর সাথে 2v2 টিম বানাও": "👥 Team Up with Friend (2v2)",
+  "টিম লকড ✓": "Team Locked ✓",
+  "🤝 ইনভাইট": "🤝 Invite",
+  "✅ একসেপ্ট": "✅ Accept",
+  "✕ না": "✕ Decline",
+  "ইনভাইট বাতিল হয়েছে": "Invite cancelled",
+  "✓ টিম ইনভাইট পাঠানো হয়েছে!": "✓ Team invite sent!",
+  "🤝 টিম তৈরি! দুজন একই টিমে খেলবে।": "🤝 Team ready! You will play together.",
+  "ইনভাইট বাদ দেওয়া হয়েছে": "Invite declined",
+  "তোমার টিম আগেই লক করা আছে": "Your team is already locked",
+  "এই বন্ধুর আগেই টিম তৈরি হয়ে গেছে": "This friend already has a team",
+  "এই টুর্নামেন্টে টিম ইনভাইট বন্ধ আছে": "Team invites are disabled for this tournament",
+  "টিম ইনভাইট এখন বন্ধ আছে": "Team invites are currently disabled",
 };
 
 // whole patterns, tried before single phrases (for word order Bangla and English don't share)

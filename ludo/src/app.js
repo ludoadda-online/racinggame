@@ -2295,7 +2295,8 @@ function applyLiveKo(r) {
       }
     }
   }
-  setTourneyDot(items.some(t => (t.status === 'live' && t.my_entry) || (t.status === 'open' && t.my_entry && t.starts_at && (new Date(t.starts_at).getTime() - nowMs) <= 900000)));
+  const hasInv = Array.isArray(r && r.team_invites) && r.team_invites.length > 0;
+  setTourneyDot(hasInv || items.some(t => (t.status === 'live' && t.my_entry) || (t.status === 'open' && t.my_entry && t.starts_at && (new Date(t.starts_at).getTime() - nowMs) <= 900000)));
   LIVE_KO = pickLiveKo(items);
   LIVE_TR = LIVE_KO ? null : pickBannerTr(items, 'live');
   UPCOMING_TR = (LIVE_KO || LIVE_TR) ? null : pickBannerTr(items, 'open');
@@ -5227,10 +5228,21 @@ function renderKnockoutCard(t, nowMs, ST, endTxt, tt, joinBtn) {
 
   const timeChip = t.round_minutes > 0 ? `<span class="v105-mode">⏱️ ${bn(t.round_minutes)} মিঃ/রাউন্ড</span>` : '';
 
+  const teamRow = (t.mode === '2v2' && t.status === 'open')
+    ? (me && me.partner_uid
+      ? `<div class="tti-partner"><span>🤝 টিমমেট: <b>${esc(me.partner_name || 'Partner')}</b></span><span class="tti-lock">টিম লকড ✓</span></div>`
+      : t.my_team_invite_out
+      ? `<div class="tti-partner is-wait"><span>⏳ <b>${esc(t.my_team_invite_out.to_name || 'Friend')}</b>-এর অপেক্ষায়…</span><button type="button" class="tti-cancel" data-tti-cancel="${esc(t.my_team_invite_out.id)}">বাতিল</button></div>`
+      : t.allow_team_invite
+      ? `<div class="tti-cta-row"><button type="button" class="v100-btn tti-btn" data-tti-open="${esc(t.id)}" data-tti-title="${esc(t.title)}" data-tti-fee="${esc(t.entry_fee || 0)}">👥 বন্ধুর সাথে 2v2 টিম বানাও</button></div>`
+      : '')
+    : '';
+
   return `<div class="v100-card${t.status === 'live' ? ' is-live' : t.status === 'ended' ? ' is-ended' : ''}" data-ko-card="${esc(t.id)}">
     <div class="v100-row"><b class="v100-th">${ico3d(tt.id, 'ico3d-tt')}<span class="v100-tt">${esc(tt.text)}</span></b><span class="v100-pill is-${esc(t.status)}"><span>${ST[t.status] || esc(t.status)}</span></span></div>
     <div class="v105-chips"><span class="v105-mode ${isWC ? 'wc-fmt' : 'ko-fmt'}">${isWC ? '🌍 বিশ্বকাপ' : '⚔️ নকআউট'} · ${TR_MD_MAP[mode] || esc(mode)}</span>${ruleChips.join('')}${timeChip}<span class="v105-split">${splitTxt}</span></div>
     <div class="v100-meta"><span class="v100-m">${ico3d('coin')} পুরস্কার: <b>${bn(t.prize_pool)} কয়েন</b></span><span class="v100-m">${ico3d('ticket')} এন্ট্রি: <b>${t.entry_fee > 0 ? bn(t.entry_fee) : 'ফ্রি'}</b></span><span class="v100-m">${ico3d('users')} ${bn(t.joined_count)}/${bn(t.max_players || t.bracket_size)}</span></div>
+    ${teamRow}
     ${meBar}
     ${tabsHtml}
     ${t.status === 'open' ? `<div class="v100-row"><small class="v100-time v100-m">${ico3d('clock')} <span>${trCountdown(t, nowMs)}</span></small>${joinBtn}</div><small class="v100-time" style="opacity:.85;margin-top:-2px"><span class="v100-el">শুরু হবে:</span> <span data-no-tr>${esc(fmtMatchTime(t.starts_at, V103_LOC[getLang()] || 'en-US'))}</span></small>` : `<small class="v100-time" style="opacity:.8">${ico3d('clock')} <span class="v100-el">${t.status === 'ended' ? 'শেষ হয়েছে:' : 'শেষ হবে:'}</span> <span data-no-tr>${esc(endTxt)}</span></small>`}
@@ -5327,6 +5339,54 @@ function buildTournamentCardHtml(t, nowMs) {
     ${lb ? `<div class="v100-lb">${lbHead}${lb}</div>` : ''}
   </div>`;
 }
+async function openTmFriendPicker(tid, title, fee) {
+  if (!C.on()) { message('টিম বানাতে অনলাইন একাউন্টে ঢোকো।'); return; }
+  overlay('tm-pick', true);
+  const sub = $('#tm-pick-sub');
+  if (sub) sub.textContent = `"${title}" — বন্ধুকে ইনভাইট পাঠাও${+fee > 0 ? ` (এন্ট্রি ফি: ${bn(fee)} কয়েন)` : ' (ফ্রি)'}। সে Accept করলেই দুজন একই টিমে লক হয়ে যাবে।`;
+  const list = $('#tm-pick-list');
+  list.innerHTML = '<p class="v100-empty">বন্ধুর তালিকা লোড হচ্ছে…</p>';
+  const xBtn = $('#tm-pick-x');
+  if (xBtn) xBtn.onclick = () => { sfx.click(); overlay('tm-pick', false); };
+  try {
+    const fs = (await cloud.friends()).filter(f => f.status === 'accepted').sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0));
+    if (!fs.length) {
+      list.innerHTML = '<p class="v100-empty">এখনো কোনো বন্ধু নেই। মূল মেনুর "বন্ধু" থেকে কোড দিয়ে যোগ করো।</p>';
+      return;
+    }
+    list.innerHTML = fs.map(f => `<div class="tti-pick-row">
+      <span class="tti-av">${avHTML(f.avatar, f.photo)}<i class="${f.online ? 'on' : ''}"></i></span>
+      <span class="tti-nm"><b>${esc(f.name)}</b><small>${f.online ? 'অনলাইনে আছে' : timeAgo(f.last_seen) + ' আগে'}</small></span>
+      <button type="button" class="v100-btn" data-send-tti="${esc(f.id)}">🤝 ইনভাইট</button>
+    </div>`).join('');
+    list.querySelectorAll('[data-send-tti]').forEach(btn => btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        const res = await cloud.sendTeamInvite(tid, btn.dataset.sendTti);
+        if (res && res.ok) {
+          if (res.coins != null) cloud.setCoins(res.coins);
+          sfx.coin();
+          toast('✓ টিম ইনভাইট পাঠানো হয়েছে!');
+          overlay('tm-pick', false);
+          renderProfile();
+          openTournaments();
+        } else {
+          const why = {
+            coins: `কয়েন কম, আরও ${bn((res && res.need) || 0)} লাগবে`,
+            full: 'সব সিট পূর্ণ হয়ে গেছে',
+            already_teamed: 'তোমার টিম আগেই লক করা আছে',
+            friend_teamed: 'এই বন্ধুর আগেই টিম তৈরি হয়ে গেছে',
+            invite_off: 'এই টুর্নামেন্টে টিম ইনভাইট বন্ধ আছে',
+            global_off: 'টিম ইনভাইট এখন বন্ধ আছে',
+            closed: 'টুর্নামেন্ট এখন খোলা নেই',
+          };
+          message(why[res && res.reason] || 'ইনভাইট পাঠানো যায়নি।');
+          btn.disabled = false;
+        }
+      } catch (e) { message(cloudErr(e)); btn.disabled = false; }
+    });
+  } catch (e) { list.innerHTML = `<p class="v100-empty">${esc(cloudErr(e))}</p>`; }
+}
 function wireTournamentCards(box, onTabRedraw) {
   box.querySelectorAll('[data-play]').forEach(btn => btn.onclick = () => { sfx.click(); trPlayNow(btn.dataset.play); });
   box.querySelectorAll('[data-kt]').forEach(btn => btn.onclick = () => {
@@ -5334,6 +5394,38 @@ function wireTournamentCards(box, onTabRedraw) {
     if (onTabRedraw) onTabRedraw(); else openTournaments();
   });
   box.querySelectorAll('[data-ko-enter]').forEach(btn => btn.onclick = () => { sfx.unlock(); sfx.click(); enterKnockoutMatch(btn.dataset.koEnter, btn); });
+  box.querySelectorAll('[data-tti-open]').forEach(btn => btn.onclick = () => {
+    sfx.click(); openTmFriendPicker(btn.dataset.ttiOpen, btn.dataset.ttiTitle || '', btn.dataset.ttiFee || 0);
+  });
+  box.querySelectorAll('[data-tti-cancel]').forEach(btn => btn.onclick = async () => {
+    btn.disabled = true;
+    try { await cloud.cancelTeamInvite(btn.dataset.ttiCancel); toast('ইনভাইট বাতিল হয়েছে'); openTournaments(); }
+    catch (e) { message(cloudErr(e)); btn.disabled = false; }
+  });
+  box.querySelectorAll('[data-tti-ans]').forEach(btn => btn.onclick = async () => {
+    btn.disabled = true;
+    const accept = btn.dataset.ok === '1';
+    try {
+      const res = await cloud.respondTeamInvite(btn.dataset.ttiAns, accept);
+      if (res && res.ok) {
+        if (res.coins != null) cloud.setCoins(res.coins);
+        if (accept) { sfx.win(); confetti(); toast('🤝 টিম তৈরি! দুজন একই টিমে খেলবে।'); }
+        else toast('ইনভাইট বাদ দেওয়া হয়েছে');
+        PF_HIST_AT = 0; renderProfile(); openTournaments();
+      } else {
+        const why = {
+          coins: `কয়েন কম, আরও ${bn((res && res.need) || 0)} লাগবে`,
+          full: 'সব সিট পূর্ণ হয়ে গেছে',
+          sender_unavailable: 'বন্ধুটি এখন উপলব্ধ নয়',
+          already_teamed: 'তোমার আগেই টিম লক আছে',
+          closed: 'টুর্নামেন্ট এখন খোলা নেই',
+          expired: 'ইনভাইটের মেয়াদ শেষ',
+        };
+        message(why[res && res.reason] || 'হয়নি।');
+        btn.disabled = false;
+      }
+    } catch (e) { message(cloudErr(e)); btn.disabled = false; }
+  });
   box.querySelectorAll('[data-join]').forEach(btn => btn.onclick = async () => {
     btn.disabled = true;
     try {
@@ -5379,9 +5471,19 @@ function renderTrList(r) {
   });
   const histN = (r.history_count | 0) || (PF_HIST && PF_HIST.summary ? (PF_HIST.summary.total | 0) : 0);
   const histBtn = `<div class="v100-hist-bar"><button type="button" class="v100-btn hist-go" id="btn-tr-to-hist">🏆 আমার টুর্নামেন্ট ইতিহাস দেখো${histN > 0 ? ` (${bn(histN)})` : ''}</button></div>`;
+  const invs = Array.isArray(r.team_invites) ? r.team_invites : [];
+  const invHtml = invs.map(inv => `<div class="tti-banner">
+    <div class="tti-b-top"><b>🤝 2v2 টিম ইনভাইট</b><span>${esc(inv.entry_fee > 0 ? `এন্ট্রি ${bn(inv.entry_fee)}` : 'ফ্রি')}</span></div>
+    <div class="tti-b-tx">${esc(inv.from_name)} তোমাকে <b>${esc(inv.tournament_title)}</b>-এ পার্টনার হিসেবে ডাকছে!</div>
+    <div class="tti-b-acts">
+      <button type="button" class="v100-btn" data-tti-ans="${esc(inv.id)}" data-ok="1">✅ একসেপ্ট</button>
+      <button type="button" class="v100-btn out" data-tti-ans="${esc(inv.id)}" data-ok="0">✕ না</button>
+    </div>
+  </div>`).join('');
   if (!items.length) {
     const emptyMsg = activeItems.length ? 'এই মোডে এখন কোনো টুর্নামেন্ট নেই।' : 'এখন কোনো চলমান টুর্নামেন্ট নেই।';
-    box.innerHTML = `<p class="v100-empty">${emptyMsg}</p>${histBtn}`;
+    box.innerHTML = invHtml + `<p class="v100-empty">${emptyMsg}</p>${histBtn}`;
+    wireTournamentCards(box, () => { if (_lastTrResp) renderTrList(_lastTrResp); });
     const hb = $('#btn-tr-to-hist');
     if (hb) hb.onclick = () => { sfx.click(); overlay('tournaments', false); openProfile('tournaments'); };
     return;
@@ -5390,12 +5492,12 @@ function renderTrList(r) {
   const wpBar = webPushCan() && !webPush.on && !notifOff() && Notification.permission !== 'denied'
     ? `<div class="v100-wp-bar"><button type="button" class="v100-btn" id="btn-wp-optin">🔔 ম্যাচ ও অফার অ্যালার্ট চালু করো</button></div>`
     : '';
-  box.innerHTML = wpBar + items.map(t => buildTournamentCardHtml(t, nowMs)).join('') + (histN > 0 ? histBtn : '');
+  box.innerHTML = invHtml + wpBar + items.map(t => buildTournamentCardHtml(t, nowMs)).join('') + (histN > 0 ? histBtn : '');
   const wpBtn = $('#btn-wp-optin');
   if (wpBtn) wpBtn.onclick = async () => { sfx.click(); wpBtn.disabled = true; await setNotif(true); openTournaments(); };
   const hb = $('#btn-tr-to-hist');
   if (hb) hb.onclick = () => { sfx.click(); overlay('tournaments', false); openProfile('tournaments'); };
-  wireTournamentCards(box, () => renderTrList(r));
+  wireTournamentCards(box, () => { if (_lastTrResp) renderTrList(_lastTrResp); });
 }
 async function openTournaments() {
   if (!C.on()) { message('টুর্নামেন্টে খেলতে অনলাইন একাউন্টে ঢোকো।'); return; }

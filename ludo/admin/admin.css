@@ -707,3 +707,20 @@ button.more { margin: 10px auto 2px; display: block; }
 .td-seat.t1 { border-left: 3px solid #38bdf8; }
 .td-seat.win { background: #22c87a24; border-color: #22c87a66; color: #fde047; font-weight: 800; }
 
+/* v136: Admin 2v2 Friend Team Pairing Controls */
+.td-pair-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 9px 11px; margin-bottom: 10px; border-radius: 12px;
+  background: linear-gradient(135deg, rgba(14,116,144,.22), rgba(79,70,229,.18));
+  border: 1px solid rgba(56,189,248,.38); font-size: 12.5px;
+}
+.td-pair-bar select { min-width: 120px; padding: 5px 8px; border-radius: 8px; font-size: 12.5px; }
+.td-tm-pill {
+  font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px;
+  background: #10b98126; color: #6ee7b7; border: 1px solid #34d39955;
+}
+.td-unpair-btn {
+  padding: 2px 7px !important; font-size: 10.5px !important; border-radius: 7px !important;
+  background: #ef444424 !important; color: #fca5a5 !important; border: 1px solid #f8717155 !important;
+}
+

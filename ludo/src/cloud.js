@@ -295,6 +295,10 @@ export const cloud = {
   knockoutCheckin(matchId) { return this.rpc('knockout_checkin', { p_match_id: matchId }); },
   knockoutComplete(matchId, claimWin = false) { return this.rpc('knockout_complete_match', { p_match_id: matchId, p_claim_win: !!claimWin }); },
   knockoutForfeit(matchId) { return this.rpc('knockout_forfeit', { p_match_id: matchId }); },
+  sendTeamInvite(tid, toUid) { return this.rpc('send_tourney_team_invite', { p_tid: tid, p_to_uid: toUid }); },
+  respondTeamInvite(invId, accept) { return this.rpc('respond_tourney_team_invite', { p_invite_id: invId, p_accept: !!accept }); },
+  cancelTeamInvite(invId) { return this.rpc('cancel_tourney_team_invite', { p_invite_id: invId }); },
+  myTeamInvites() { return this.rpc('my_tourney_team_invites'); },
   // v34: TURN servers from Cloudflare through our own function (the key stays on the server)
   async turn() {
     if (!this.ready || !this.sb.functions) return null;
