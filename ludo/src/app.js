@@ -5,7 +5,7 @@ import { Board, PAL } from './board.js?v=130';
 import { sfx, sound, setSound } from './sound.js?v=130';
 import { chooseMove } from './bot.js?v=130';
 import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=130';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=130';
+import { settings, setSetting, duckMusic, audioCtx, setAway, bus } from './audio.js?v=130';
 import { music } from './music.js?v=130';
 import { VoiceHost, VoiceClient } from './voice.js?v=130';
 import { cloud } from './cloud.js?v=130';
@@ -45,7 +45,68 @@ function cubeTo(d, v, spins = 0, ms = 0) {
 const $$ = s => [...document.querySelectorAll(s)];
 const PEER_PREFIX = 'ludoadda-v1-';
 const COLOR_BN = { red: 'লাল', green: 'সবুজ', yellow: 'হলুদ', blue: 'নীল' };
-const EMOJIS = ['😂', '😎', '😡', '😭', '👍', '🔥', '🙏', '😱', 'ভালো চাল!', 'তাড়াতাড়ি চালো', 'হা হা, কেটে দিলাম', 'এইবার জিতবো', 'ধুর!', 'ভালো খেলা'];
+const EMOJI_LIST = ['😂', '🤣', '😎', '😡', '😭', '😢', '👍', '👏', '🔥', '🙏', '😱', '🥳', '😍', '😘', '😴', '🤔', '😏', '💔', '🎉', '👑'];
+const EMOJI_PHRASES = ['ভালো চাল!', 'তাড়াতাড়ি চালো', 'হা হা, কেটে দিলাম', 'এইবার জিতবো', 'ধুর!', 'ভালো খেলা', 'সরি!', 'শুভ কামনা!'];
+const EMOJIS = [...EMOJI_LIST, ...EMOJI_PHRASES];
+// v138: real human-like short reaction clips (universal vocal sounds across all languages)
+const EMOJI_VOICE = {
+  '😂': 'voice/emoji/laugh.mp3',
+  '🤣': 'voice/emoji/rofl.mp3',
+  '😎': 'voice/emoji/cool.mp3',
+  '😡': 'voice/emoji/angry.mp3',
+  '😭': 'voice/emoji/cry.mp3',
+  '😢': 'voice/emoji/sad.mp3',
+  '👍': 'voice/emoji/nice.mp3',
+  '👏': 'voice/emoji/clap.mp3',
+  '🔥': 'voice/emoji/fire.mp3',
+  '🙏': 'voice/emoji/please.mp3',
+  '😱': 'voice/emoji/omg.mp3',
+  '🥳': 'voice/emoji/party.mp3',
+  '😍': 'voice/emoji/love.mp3',
+  '😘': 'voice/emoji/kiss.mp3',
+  '😴': 'voice/emoji/sleep.mp3',
+  '🤔': 'voice/emoji/hmm.mp3',
+  '😏': 'voice/emoji/smirk.mp3',
+  '💔': 'voice/emoji/broken.mp3',
+  '🎉': 'voice/emoji/hooray.mp3',
+  '👑': 'voice/emoji/king.mp3',
+};
+const _evBuf = new Map();
+let _evCur = null, _evAt = 0;
+function loadEmojiVoice(path) {
+  if (_evBuf.has(path)) return _evBuf.get(path);
+  const ctx = audioCtx();
+  if (!ctx) return Promise.resolve(null);
+  const p = fetch(path + '?v=138')
+    .then(r => (r.ok ? r.arrayBuffer() : null))
+    .then(ab => (ab ? ctx.decodeAudioData(ab) : null))
+    .catch(() => null);
+  _evBuf.set(path, p);
+  return p;
+}
+function playEmojiVoice(em) {
+  if (!settings.sfxOn) return false;
+  const path = EMOJI_VOICE[em];
+  if (!path) return false;
+  const now = performance.now();
+  if (now - _evAt < 260) return true;
+  _evAt = now;
+  loadEmojiVoice(path).then(buf => {
+    if (!buf || !settings.sfxOn) { sfx.emoji(); return; }
+    const ctx = audioCtx();
+    if (!ctx) { sfx.emoji(); return; }
+    try { _evCur && _evCur.stop(); } catch {}
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    g.gain.value = Math.max(0, Math.min(1.4, (settings.sfxVol ?? 1) * 1.12));
+    src.connect(g); g.connect((bus && bus.master) || ctx.destination);
+    _evCur = src;
+    src.onended = () => { if (_evCur === src) _evCur = null; };
+    try { src.start(); } catch { sfx.emoji(); }
+  }).catch(() => sfx.emoji());
+  return true;
+}
 
 // ---------- storage ----------
 function rid(n = 12) { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(v => 'abcdefghijkmnpqrstuvwxyz23456789'[v % 32]).join(''); }
@@ -1073,11 +1134,12 @@ const game = {
     b.querySelector('.bubble')?.remove();
     b.classList.remove('wiggle'); void b.offsetWidth; b.classList.add('wiggle');
     const el = document.createElement('div');
-    el.className = 'bubble' + ([...msg.e].length > 14 ? ' say' : '');
+    const isSingleEmo = !!EMOJI_VOICE[msg.e];
+    el.className = 'bubble' + (isSingleEmo ? ' emo' : [...msg.e].length > 14 ? ' say' : '');
     if (msg.raw) el.setAttribute('data-no-tr', '');   // v56: a player's own chat words stay as they wrote them
     el.textContent = msg.e;
     b.appendChild(el);
-    sfx.emoji();
+    if (!isSingleEmo || !playEmojiVoice(msg.e)) sfx.emoji();
     setTimeout(() => el.remove(), [...msg.e].length > 14 ? 4200 : 2600);
   },
 };
@@ -3253,8 +3315,8 @@ function renderChatTabs() {
   const ppl = chatPeople();
   if (CHAT.tab >= 0 && !ppl.some(p => p.i === CHAT.tab)) CHAT.tab = -1;
   const st = stateOf();
-  $('#ch-tabs').innerHTML = `<button data-t="-1" class="${CHAT.tab === -1 ? 'on' : ''}">👥 সবাই${CHAT.unread[-1] ? `<i>${bn(CHAT.unread[-1])}</i>` : ''}</button>`
-    + ppl.map(({ s, i }) => `<button data-no-tr data-t="${i}" class="${CHAT.tab === i ? 'on' : ''}${isMuted(s) ? ' muted' : ''}" style="--pc:${st ? PAL[st.colors[i]].main : '#8b5cf6'}"><span class="ch-av">${avHTML(s.avatar, s.pid === PID ? myPhoto() : s.ph)}</span>${esc([...(s.name || '')].slice(0, 8).join(''))}${CHAT.unread[i] ? `<i>${bn(CHAT.unread[i])}</i>` : ''}</button>`).join('');
+  $('#ch-tabs').innerHTML = `<button data-t="-1" class="${CHAT.tab === -1 ? 'on' : ''}"><span class="ch-av all">👥</span><span class="ch-nm">সবাই</span>${CHAT.unread[-1] ? `<i>${bn(CHAT.unread[-1])}</i>` : ''}</button>`
+    + ppl.map(({ s, i }) => `<button data-no-tr data-t="${i}" class="${CHAT.tab === i ? 'on' : ''}${isMuted(s) ? ' muted' : ''}" style="--pc:${st ? PAL[st.colors[i]].main : '#8b5cf6'}"><span class="ch-av">${avHTML(s.avatar, s.pid === PID ? myPhoto() : s.ph)}</span><span class="ch-nm">${esc([...(s.name || '')].slice(0, 10).join(''))}</span>${CHAT.unread[i] ? `<i>${bn(CHAT.unread[i])}</i>` : ''}</button>`).join('');
   $$('#ch-tabs button').forEach(b => b.onclick = () => { sfx.click(); CHAT.tab = +b.dataset.t; renderChat(); });
 }
 function renderChat() {
@@ -3276,7 +3338,9 @@ function renderChat() {
   const list = CHAT.msgs.filter(m => m.tab === t);
   $('#ch-list').innerHTML = list.length ? list.map(m => {
     const c = st && st.colors[m.from] ? PAL[st.colors[m.from]].main : '#8b5cf6', s = lb && lb.seats[m.from];
-    return `<div class="ch-msg${m.mine ? ' me' : ''}" style="--pc:${c}">${m.mine ? '' : `<button class="ch-from" data-no-tr data-s="${m.from}"><span class="ch-av">${avHTML(s && s.avatar, s && s.ph)}</span>${esc(chatSeatName(m.from))}</button>`}<p${QUICK.includes(m.text) ? '' : ' data-no-tr'}>${esc(m.text)}</p>${m.mine ? '' : `<button class="ch-flag" data-id="${m.id}" aria-label="এই বার্তা রিপোর্ট করো">🚩</button>`}</div>`;
+    const ph = s ? (s.pid === PID ? myPhoto() : s.ph) : '';
+    const av = `<span class="ch-av">${avHTML(s && s.avatar, ph)}</span>`;
+    return `<div class="ch-msg${m.mine ? ' me' : ''}" style="--pc:${c}">${m.mine ? '' : `<button class="ch-from" data-no-tr data-s="${m.from}">${av}<span class="ch-nm">${esc(chatSeatName(m.from))}</span></button>`}<div class="ch-row"><p${QUICK.includes(m.text) ? '' : ' data-no-tr'}>${esc(m.text)}</p>${m.mine ? '' : `<button class="ch-flag" data-id="${m.id}" aria-label="এই বার্তা রিপোর্ট করো" title="রিপোর্ট">🚩</button>`}</div></div>`;
   }).join('') : `<p class="ch-empty">${t < 0 ? 'টেবিলের সবাইকে কিছু বলো 👋' : 'এখানে যা লিখবে, শুধু তোমরা দুজন দেখবে।'}</p>`;
   $$('#ch-list .ch-flag').forEach(b => b.onclick = () => {   // report one message (Google Play: content and users can both be reported)
     const m = CHAT.msgs.find(x => String(x.id) === b.dataset.id && !x.mine);
@@ -3559,7 +3623,7 @@ function renderWChat() {
   for (const id of ['#wc-list', '#wc-quick', '#wc-form', '#wc-reasons']) $(id).classList.toggle('gone', terms);
   if (terms) return;
   const blocked = chatBlocked();
-  $('#wc-list').innerHTML = WS.msgs.length ? WS.msgs.map(m => `<div class="ch-msg${m.mine ? ' me' : ''}">${m.mine ? '' : `<span class="ch-from" data-no-tr><span class="ch-av">${esc(m.a || '👤')}</span>${esc(m.n)}</span>`}<p${WATCH_QUICK.includes(m.text) ? '' : ' data-no-tr'}>${esc(m.text)}</p>${m.mine ? '' : `<button class="ch-flag" data-id="${m.id}" aria-label="এই বার্তা রিপোর্ট করো">🚩</button>`}</div>`).join('')
+  $('#wc-list').innerHTML = WS.msgs.length ? WS.msgs.map(m => `<div class="ch-msg${m.mine ? ' me' : ''}">${m.mine ? '' : `<span class="ch-from" data-no-tr><span class="ch-av">${esc(m.a || '👤')}</span><span class="ch-nm">${esc(m.n)}</span></span>`}<div class="ch-row"><p${WATCH_QUICK.includes(m.text) ? '' : ' data-no-tr'}>${esc(m.text)}</p>${m.mine ? '' : `<button class="ch-flag" data-id="${m.id}" aria-label="এই বার্তা রিপোর্ট করো" title="রিপোর্ট">🚩</button>`}</div></div>`).join('')
     : '<p class="ch-empty">অন্য দর্শকদের কিছু বলো 👋</p>';
   $$('#wc-list .ch-flag').forEach(b => b.onclick = () => {
     const m = WS.msgs.find(x => String(x.id) === b.dataset.id && !x.mine);
@@ -4784,9 +4848,24 @@ function wire() {
   };
   $('#btn-home').onclick = async () => { LAST_TM = null; await adBreak(); quitGame(); };
   const pop = $('#emoji-pop');
-  pop.innerHTML = EMOJIS.map(e => `<button class="${e.length > 3 ? 'txt' : ''}">${e}</button>`).join('');
-  pop.querySelectorAll('button').forEach(b => b.onclick = () => { pop.classList.add('hidden'); S && sendEmoji(b.textContent); });
-  $('#btn-emoji').onclick = () => pop.classList.toggle('hidden');
+  pop.innerHTML = `<div class="ep-head"><span>😄 রিঅ্যাকশন</span><small class="ep-snd">🔊 ভয়েসসহ</small></div>`
+    + `<div class="ep-grid">${EMOJI_LIST.map(e => `<button class="emo" data-e="${e}" data-no-tr aria-label="${e}">${e}</button>`).join('')}</div>`
+    + `<div class="ep-phrases">${EMOJI_PHRASES.map(t => `<button class="txt" data-e="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+  pop.querySelectorAll('button').forEach(b => b.onclick = () => {
+    pop.classList.add('hidden');
+    const val = b.dataset.e || b.textContent;
+    if (S) sendEmoji(val);
+    else if (EMOJI_VOICE[val]) playEmojiVoice(val);
+  });
+  $('#btn-emoji').onclick = e => {
+    e.stopPropagation();
+    const opening = pop.classList.contains('hidden');
+    pop.classList.toggle('hidden');
+    if (opening) { audioCtx(); EMOJI_LIST.slice(0, 6).forEach(k => loadEmojiVoice(EMOJI_VOICE[k])); }
+  };
+  document.addEventListener('pointerdown', e => {
+    if (!pop.classList.contains('hidden') && !pop.contains(e.target) && !e.target.closest('#btn-emoji')) pop.classList.add('hidden');
+  });
   $('#qb-daily').onclick = () => claimDaily();
   $('#rules-prev').onclick = () => rulesGo(-1);
   $('#rules-next').onclick = () => rulesGo(1);
