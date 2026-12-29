@@ -2,10 +2,10 @@
 // in Supabase (Authentication > Users), and works only for accounts listed in
 // the admins table. The database itself checks every change (row level
 // security), so this page can be public without risk.
-import { CONFIG, cloudConfigured } from '../src/config.js?v=116';
-import { Board, PAL } from '../src/board.js?v=116';
-import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=116';
-import { startLang, loc, tr } from './i18n.js?v=116';
+import { CONFIG, cloudConfigured } from '../src/config.js?v=117';
+import { Board, PAL } from '../src/board.js?v=117';
+import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=117';
+import { startLang, loc, tr } from './i18n.js?v=117';
 // v55: English by default, Bangla by the switch in the top bar
 await startLang();
 
@@ -160,7 +160,7 @@ function countUp(el, to, fmt = num) {
 async function boot() {
   if (!cloudConfigured()) { $('#setup').classList.remove('hidden'); $$('#login-form input, #btn-login').forEach(e => { e.disabled = true; }); return; }
   $('#btn-login').disabled = true;
-  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../vendor/supabase.min.js?v=116'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../vendor/supabase.min.js?v=117'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
   sb = globalThis.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { storageKey: 'ludo-admin', persistSession: true, autoRefreshToken: true } });
   const { data: { session } } = await sb.auth.getSession();
   $('#btn-login').disabled = false;
@@ -1701,7 +1701,7 @@ async function loadTournaments() {
             ${!closed ? `<button class="primary" data-fin-tr="${esc(t.id)}">🏁 শেষ ও পুরস্কার দাও</button><button data-can-tr="${esc(t.id)}">বাতিল ও রিফান্ড</button>` : ''}
           </div>
         </div>
-        <small>মোড: ${TR_MODE[t.mode] || t.mode} · এন্ট্রি ফি: ${TR_COIN}${num(t.entry_fee)} · প্রাইজ পুল: ${TR_COIN}${num(t.prize_pool)} (${esc((t.prize_split || []).join('/'))}%) · খেলোয়াড়: ${num(t.joined_count)}/${num(t.max_players)} · ফি সংগ্রহ: ${TR_COIN}${num(t.fees_collected)}${isKO ? ` · রাউন্ড: ${num(t.round_minutes || 30)}মিঃ · চেক-ইন: ${num(t.checkin_minutes || 5)}মিঃ` : ''}</small>
+        <small>মোড: ${TR_MODE[t.mode] || t.mode} · এন্ট্রি ফি: ${TR_COIN}${num(t.entry_fee)} · প্রাইজ পুল: ${TR_COIN}${num(t.prize_pool)} (${esc((t.prize_split || []).join('/'))}%) · খেলোয়াড়: ${num(t.joined_count)}/${num(t.max_players)} · ফি সংগ্রহ: ${TR_COIN}${num(t.fees_collected)}${isKO ? ` · রাউন্ড: ${t.round_minutes > 0 ? num(t.round_minutes) + 'মিঃ' : 'সময়সীমা নেই'} · চেক-ইন: ${num(t.checkin_minutes || 5)}মিঃ` : ''}</small>
         <small class="muted">সময়: ${new Date(t.starts_at).toLocaleString(loc())} → ${new Date(t.ends_at).toLocaleString(loc())} · <span style="color:#6ee7b7">অটো-সিঙ্ক চালু (৩০ সে.)</span></small>
         ${koHtml}
         ${lb ? `<div style="border-top:1px solid #ffffff1c;padding-top:8px;font-size:12.5px;display:flex;flex-direction:column;gap:4px"><small class="muted" style="margin-bottom:2px">খেলোয়াড়ের নামে ক্লিক করলে প্রোফাইল ও বিস্তারিত খুলবে:</small>${lb}</div>` : ''}
@@ -1777,14 +1777,14 @@ function editTournament(t) {
   const isNew = !t;
   const now = new Date();
   const toLocal = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  const x = t || { id: null, title: '', format: 'knockout', mode: '1v1', entry_fee: 50, prize_pool: 1000, prize_split: [50, 30, 20], max_players: 8, bracket_size: 8, min_players: 4, round_minutes: 30, checkin_minutes: 5, third_place: true, starts_at: new Date(now.getTime() + 3600e3).toISOString(), ends_at: new Date(now.getTime() + 864e5).toISOString(), status: 'open' };
+  const x = t || { id: null, title: '', format: 'knockout', mode: '1v1', entry_fee: 50, prize_pool: 1000, prize_split: [50, 30, 20], max_players: 8, bracket_size: 8, min_players: 4, round_minutes: 0, checkin_minutes: 5, third_place: true, starts_at: new Date(now.getTime() + 3600e3).toISOString(), ends_at: new Date(now.getTime() + 864e5).toISOString(), status: 'open' };
   modal(`<h3>${isNew ? 'নতুন টুর্নামেন্ট' : 'টুর্নামেন্ট এডিট'}</h3>
     <label>নাম<input id="mt-title" value="${esc(x.title)}" placeholder="যেমন: শুক্রবারের মেগা কাপ"></label>
     <label>ফরম্যাট<select id="mt-fmt">${Object.entries(TR_FMT).map(([k, v]) => `<option value="${k}" ${k === (x.format || 'leaderboard') ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <div id="mt-ko-box" style="display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;background:#ffffff0d;border:1px solid #fbbf2444">
       <label>গ্রুপ সাইজ<select id="mt-bs">${[4, 8, 16, 32].map(v => `<option value="${v}" ${v === (x.bracket_size || 8) ? 'selected' : ''}>${v} প্লেয়ার</option>`).join('')}</select></label>
       <label>সর্বনিম্ন প্লেয়ার (কম হলে অটো রিফান্ড)<input id="mt-min" type="number" min="2" max="32" value="${x.min_players || 4}"></label>
-      <label>প্রতি রাউন্ডের সময় (মিনিট)<input id="mt-rmin" type="number" min="5" max="1440" value="${x.round_minutes || 30}"></label>
+      <label>প্রতি রাউন্ডের সময় (মিনিট, ০ বা খালি = সময়সীমা নেই)<input id="mt-rmin" type="number" min="0" max="1440" value="${x.round_minutes ?? 0}" placeholder="০ = শেষ না হওয়া পর্যন্ত"></label>
       <label>চেক-ইন টাইম / Walkover (মিনিট)<input id="mt-cmin" type="number" min="1" max="60" value="${x.checkin_minutes || 5}"></label>
       <label style="flex-direction:row;align-items:center;gap:8px"><input id="mt-t3" type="checkbox" ${x.third_place !== false ? 'checked' : ''} style="width:auto"> ৩য় স্থান প্লে-অফ ম্যাচ চালু</label>
       <label style="flex-direction:row;align-items:center;gap:8px"><input id="mt-rtimer" type="checkbox" ${x.round_timer ? 'checked' : ''} style="width:auto"> ⏱️ ম্যাচের ভেতরে "রাউন্ড বাকি" টাইমার দেখাও</label>
@@ -1826,7 +1826,7 @@ function editTournament(t) {
           p_format: fmt,
           p_bracket_size: bs,
           p_min_players: +m.querySelector('#mt-min').value || 4,
-          p_round_minutes: +m.querySelector('#mt-rmin').value || 30,
+          p_round_minutes: Math.max(0, parseInt(m.querySelector('#mt-rmin').value, 10) || 0),
           p_checkin_minutes: +m.querySelector('#mt-cmin').value || 5,
           p_third_place: !!m.querySelector('#mt-t3').checked,
           p_round_timer: !!m.querySelector('#mt-rtimer').checked,

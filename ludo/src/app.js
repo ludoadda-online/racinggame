@@ -1,27 +1,27 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=116';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=116';
-import { Board, PAL } from './board.js?v=116';
-import { sfx, sound, setSound } from './sound.js?v=116';
-import { chooseMove } from './bot.js?v=116';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=116';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=116';
-import { music } from './music.js?v=116';
-import { VoiceHost, VoiceClient } from './voice.js?v=116';
-import { cloud } from './cloud.js?v=116';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=116';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=116';
-import * as FV from './funvoice.js?v=116';
-import { CONFIG } from './config.js?v=116';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=116';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=116';
-import { fillAbout } from './about.js?v=116';
-import { probe, Door } from './match.js?v=116';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=116';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=116';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=116';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=116';
-import { webPush } from './webpush.js?v=116';
+import * as R from './rules.js?v=117';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=117';
+import { Board, PAL } from './board.js?v=117';
+import { sfx, sound, setSound } from './sound.js?v=117';
+import { chooseMove } from './bot.js?v=117';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=117';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=117';
+import { music } from './music.js?v=117';
+import { VoiceHost, VoiceClient } from './voice.js?v=117';
+import { cloud } from './cloud.js?v=117';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=117';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=117';
+import * as FV from './funvoice.js?v=117';
+import { CONFIG } from './config.js?v=117';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=117';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=117';
+import { fillAbout } from './about.js?v=117';
+import { probe, Door } from './match.js?v=117';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=117';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=117';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=117';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=117';
+import { webPush } from './webpush.js?v=117';
 
 const $ = s => document.querySelector(s);
 // 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
@@ -2046,17 +2046,17 @@ function renderKoFloat() {
     return;
   }
   bar.classList.remove('is-live-tr', 'is-up');
-  // User-controlled round timer: hide distracting "রাউন্ড বাকি" pill during match when disabled!
-  if (inGameMatch && !koRoundTimerOn(ko)) { bar.classList.add('hidden'); return; }
+  // User-controlled round timer: hide distracting "রাউন্ড বাকি" pill during match when disabled or unlimited!
   const targetIso = inGameMatch ? (ko.ends_at || (LIVE_KO && LIVE_KO.ends_at)) : (ko.status === 'checkin' ? ko.checkin_ends_at : ko.ends_at);
   const targetMs = targetIso ? new Date(targetIso).getTime() : 0;
+  if (inGameMatch && (!koRoundTimerOn(ko) || !targetMs)) { bar.classList.add('hidden'); return; }
   const left = targetMs - nowMs;
   if (!inGameMatch && targetMs > 0 && left <= 0) {
     bar.classList.add('hidden');
     if (Date.now() - _koSyncExpAt > 5000) { _koSyncExpAt = Date.now(); syncTourneyDot(true); }
     return;
   }
-  if (!inGameMatch && ko.status === 'playing' && !koRoundTimerOn(ko)) {
+  if (!inGameMatch && ko.status === 'playing' && (!koRoundTimerOn(ko) || !targetMs)) {
     bar.classList.remove('hidden');
     $('#ko-f-tx').textContent = `⚔️ ${ko.opp}`;
     $('#ko-f-cd').textContent = 'চলছে';
@@ -4868,7 +4868,7 @@ function renderKnockoutCard(t, nowMs, ST, endTxt, tt, joinBtn) {
 
   return `<div class="v100-card${t.status === 'live' ? ' is-live' : t.status === 'ended' ? ' is-ended' : ''}" data-ko-card="${esc(t.id)}">
     <div class="v100-row"><b class="v100-th">${ico3d(tt.id, 'ico3d-tt')}<span class="v100-tt">${esc(tt.text)}</span></b><span class="v100-pill is-${esc(t.status)}"><span>${ST[t.status] || esc(t.status)}</span></span></div>
-    <div class="v105-chips"><span class="v105-mode ko-fmt">⚔️ নকআউট · 1v1</span><span class="v105-mode">${bn(t.round_minutes || 30)} মিঃ/রাউন্ড</span><span class="v105-split">${splitTxt}</span></div>
+    <div class="v105-chips"><span class="v105-mode ko-fmt">⚔️ নকআউট · 1v1</span><span class="v105-mode">${t.round_minutes > 0 ? `${bn(t.round_minutes)} মিঃ/রাউন্ড` : '⚔️ হার-জিৎ পর্যন্ত'}</span><span class="v105-split">${splitTxt}</span></div>
     <div class="v100-meta"><span class="v100-m">${ico3d('coin')} পুরস্কার: <b>${bn(t.prize_pool)} কয়েন</b></span><span class="v100-m">${ico3d('ticket')} এন্ট্রি: <b>${t.entry_fee > 0 ? bn(t.entry_fee) : 'ফ্রি'}</b></span><span class="v100-m">${ico3d('users')} ${bn(t.joined_count)}/${bn(t.bracket_size || t.max_players)}</span></div>
     ${meBar}
     ${ms.length ? `<div class="ko-tabs"><button data-kt="${esc(t.id)}" data-kv="my" class="${tab === 'my' ? 'on' : ''}">⚔️ আমার ম্যাচ</button><button data-kt="${esc(t.id)}" data-kv="br" class="${tab === 'br' ? 'on' : ''}">🏆 গ্রুপ</button></div>${tab === 'my' ? myHtml : brHtml}` : brHtml}

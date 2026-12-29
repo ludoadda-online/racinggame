@@ -1240,6 +1240,7 @@ export default {
   "টুর্নামেন্ট ম্যাচ ছেড়ে বেরোলে প্রতিপক্ষ জিতে যাবে! বেরোতে চাও?": "Leaving this tournament match gives the opponent the win! Leave anyway?",
   "বের হবো": "Leave",
   "মিঃ/রাউন্ড": "min/round",
+  "⚔️ হার-জিৎ পর্যন্ত": "⚔️ Until Winner",
   // v109: floating knockout countdown banner
   "ঢোকো": "Enter",
   "রাউন্ড বাকি": "Round left",

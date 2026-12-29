@@ -948,6 +948,9 @@ export const rules = [
   L('⏱️ ম্যাচে রাউন্ড টাইমার বন্ধ হয়েছে', '⏱️ Match round timer turned off'),
   L('ম্যাচের ভেতরে "রাউন্ড বাকি" টাইমার দেখাও', 'Show "Round left" timer inside matches'),
   L('⚔️ আমার ম্যাচ', '⚔️ My Match'), L('🏆 গ্রুপ', '🏆 Group'), L('নকআউট', 'Knockout'),
+  L('প্রতি রাউন্ডের সময় (মিনিট, ০ বা খালি = সময়সীমা নেই)', 'Round time (minutes, 0 or empty = no limit)'),
+  L('০ = শেষ না হওয়া পর্যন্ত', '0 = until winner'),
+  L('সময়সীমা নেই', 'No time limit'),
   // sentences with a name or a number inside
   [/রুম (\S+) বন্ধ করবে\? সবার খেলা থেমে যাবে।/g, 'Close room $1? Everyone\'s game will stop.'],
   [/(.+?)-এর কয়েন ([+\-−]?[\d০-৯]+) করবে\?/g, 'Change $1\'s coins by $2?'],
