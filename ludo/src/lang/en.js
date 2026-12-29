@@ -1287,6 +1287,12 @@ export default {
   "টুর্নামেন্ট ইতিহাস দেখতে অনলাইন একাউন্টে ঢোকো।": "Sign in to your online account to view tournament history.",
   "এখন কোনো চলমান টুর্নামেন্ট নেই।": "No active tournaments right now.",
   "📜 আমার টুর্নামেন্ট ইতিহাস দেখো": "📜 View My Tournament History",
+  "🏆 আমার টুর্নামেন্ট ইতিহাস দেখো": "🏆 View My Tournament History",
+  "🏆 টুর্নামেন্ট": "🏆 Tournaments",
+  "বাতিল": "Cancelled",
+  "বাতিল (ফি ফেরত)": "Cancelled (Refunded)",
+  "টুর্নামেন্ট বাতিল হয়েছে": "Tournament Cancelled",
+  "ফি ফেরত": "Fee Refunded",
   "শেষ হয়েছে:": "Ended:",
   "✓ সেভড": "✓ Saved",
   "🛡️ অতিথি": "🛡️ Guest",
@@ -1415,4 +1421,5 @@ export const rules = [
   [/^([০-৯\d]+)টি টুর্নামেন্টে অংশ নিয়েছ$/g, "Joined $1 tournaments"],
   [/^জয় \(([০-৯\d]+)%\)$/g, "Wins ($1%)"],
   [/^📜 আমার টুর্নামেন্ট ইতিহাস দেখো \(([০-৯\d]+)\)$/g, "📜 View My Tournament History ($1)"],
+  [/^🏆 আমার টুর্নামেন্ট ইতিহাস দেখো \(([০-৯\d]+)\)$/g, "🏆 View My Tournament History ($1)"],
 ];

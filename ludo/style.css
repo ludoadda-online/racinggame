@@ -1849,9 +1849,9 @@ img.av-ph { width: 100%; height: 100%; object-fit: cover; border-radius: inherit
 }
 #ov-profile .sheet button.pf-pchip.ghost { color: #fecdd3; background: rgba(190,18,60,.36); border-color: rgba(253,164,175,.4); }
 #ov-profile .sheet button.pf-pchip:active { transform: scale(.96); }
-.pf-tabs { flex: none; display: grid; grid-template-columns: 1fr 1.15fr; gap: 6px; padding: 8px 14px; background: #ede8fb; border-bottom: 1px solid #dfd6f7; }
+.pf-tabs { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 14px; background: #ede8fb; border-bottom: 1px solid #dfd6f7; }
 #ov-profile .sheet .pf-tabs button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; border-radius: 12px; font-size: 13.5px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; border-radius: 12px; font-size: 13px; font-weight: 800; white-space: nowrap;
   color: #4c3d75; background: #fff; border: 1px solid #ded5f6; box-shadow: 0 2px 0 #d8cef3; transition: transform .12s;
 }
 #ov-profile .sheet .pf-tabs button.on {
