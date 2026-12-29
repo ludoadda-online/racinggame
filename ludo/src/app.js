@@ -11,10 +11,10 @@ import { VoiceHost, VoiceClient } from './voice.js?v=130';
 import { cloud } from './cloud.js?v=130';
 import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=130';
 import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=130';
-import * as FV from './funvoice.js?v=139';
+import * as FV from './funvoice.js?v=140';
 import { CONFIG } from './config.js?v=130';
 import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=130';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=130';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=140';
 import { fillAbout } from './about.js?v=130';
 import { probe, Door } from './match.js?v=130';
 import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=130';
@@ -428,24 +428,14 @@ const FUN = {
   },
   homeOf(st, c) { return st.tokens[c].filter(p => p === R.HOME).length; },
   clearHurry() { this.hurryT.forEach(clearTimeout); this.hurryT = []; },
-  sayMeme(st, c, key, opt = {}) {
-    if (getLang() !== 'bn' || !this.live()) return Promise.resolve(false);
-    const show = c && (stateOf() || st);
-    return FV.sayMeme(key, {
-      ...opt,
-      voice: c && this.isBot(st, c) ? this.voiceOf(st, c) : 0,
-      onPlay: r => { if (r.words && c && show) game.bubble(c, r.words, r.ms); },
-    });
-  },
   begin(st) {
     this.prev = st; this.behind = {}; this.noSix = {}; this.saidSeq = -1; this.clearHurry();
     FV.setFunLang(getLang()); FV.preload();
     if (st.seq <= 1) setTimeout(() => {
       const s = stateOf() || st;
-      const b = this.pick(this.bots(s)) || s.colors[s.turn];
-      if (getLang() === 'bn' && Math.random() < 0.72) { this.sayMeme(s, b, 'meme_start', { prio: 65, cool: 45000, late: 2200 }); return; }
-      if (b && this.isBot(s, b)) this.say(s, b, 'start', { chance: 0.8, late: 1500 });
-    }, 1050);
+      const b = this.pick(this.bots(s)) || (getLang() === 'bn' ? s.colors[s.turn] : null);
+      if (b) this.say(s, b, 'start', { chance: 0.85, late: 2200 });
+    }, 1100);
   },
   roll(st, e) {
     if (!this.live()) return;
@@ -454,47 +444,34 @@ const FUN = {
     if (e.type === 'threeSixes') {
       const bots = this.bots(st).filter(b => b !== c);
       const spk = bots.length ? this.pick(bots) : c;
-      if (bn) { this.sayMeme(st, spk, 'meme_mistake', { prio: 92, cool: 9000 }); return; }
-      if (spk) this.say(st, spk, 'brag', { take: null, chance: 0.9, cool: 10000 });
+      if (spk) this.say(st, spk, bn ? 'mistake' : 'brag', { chance: 0.95 });
       return;
     }
     if (e.dice === 6) {
       this.noSix[c] = 0;
       if (st.sixes >= 2) {
-        if (bn) {
-          const spk = this.pick(this.bots(st).filter(b => b !== c)) || c;
-          this.sayMeme(st, spk, 'meme_six_streak', { prio: 86, cool: 12000, chance: 0.92 });
-          return;
-        }
-        if (this.isBot(st, c)) { this.say(st, c, 'six_streak', { chance: 1 }); return; }
+        if (this.isBot(st, c)) { this.say(st, c, 'six_streak', { chance: 0.85 }); return; }
         const bots = this.bots(st);
-        if (bots.length) this.say(st, this.pick(bots), 'brag', { chance: 0.65 });
+        if (bots.length) this.say(st, this.pick(bots), bn ? 'six_streak' : 'brag', { chance: 0.65 });
+        else if (bn) this.say(st, c, 'six_streak', { chance: 0.6 });
         return;
       }
-      if (bn && Math.random() < 0.42) { this.sayMeme(st, c, 'meme_fun', { prio: 72, cool: 18000 }); return; }
-      if (this.isBot(st, c)) { this.say(st, c, 'six', { chance: 0.6 }); }
+      if (this.isBot(st, c)) this.say(st, c, 'six', { chance: 0.42 });
+      else if (bn) this.say(st, c, 'six', { chance: 0.25 });
       return;
     }
     if (st.tokens[c].every(p => p === -1)) {
       const n = this.noSix[c] = (this.noSix[c] || 0) + 1;
-      if (n >= 3 && n % 3 === 0) {
-        if (bn && Math.random() < 0.72) { this.sayMeme(st, c, 'meme_no_six', { prio: 68, cool: 22000 }); return; }
-        if (this.isBot(st, c)) this.say(st, c, 'no_six');
-      }
+      if (n >= 3 && n % 3 === 0 && (this.isBot(st, c) || bn)) this.say(st, c, 'no_six', { chance: 0.65 });
     }
   },
   thrown(st, fromIdx, toIdx) {
     if (!this.live()) return;
     const toC = st.colors[toIdx];
-    if (getLang() === 'bn') {
-      const spk = toC || st.colors[fromIdx];
-      this.sayMeme(st, spk, Math.random() < 0.5 ? 'meme_natok' : 'meme_tease', { prio: 82, cool: 11000, chance: 0.85 });
-      return;
-    }
     if (toC && this.isBot(st, toC)) {
-      this.say(st, toC, 'brag', { take: null, chance: 0.75, cool: 14000 });
+      this.say(st, toC, 'brag', { chance: 0.7 });
     } else if (!this.bots(st).length && toC && !mySeats().includes(fromIdx) && mySeats().includes(toIdx)) {
-      this.say(st, st.colors[fromIdx] || toC, 'brag', { take: null, chance: 0.7, cool: 14000 });
+      this.say(st, st.colors[fromIdx] || toC, 'brag', { chance: 0.65 });
     }
   },
   capture(st, e) {
@@ -503,54 +480,46 @@ const FUN = {
     const bn = getLang() === 'bn';
     const iAmCaptor = mySeats().includes(st.colors.indexOf(e.player));
     const iAmVictim = victims.some(v => mySeats().includes(st.colors.indexOf(v)));
-    if (bn) {
-      // User's exact table:
-      //   প্রতিপক্ষের গুটি খাওয়া -> "ও আমার মা গো!" (meme_capture)
-      //   নিজের গুটি খাওয়া হলে  -> "রাগ করলা?" (meme_captured)
-      if (iAmVictim && !iAmCaptor) {
-        this.sayMeme(st, e.player, 'meme_captured', { prio: 96, cool: 6000 });
-      } else {
-        this.sayMeme(st, e.player, Math.random() < 0.78 ? 'meme_capture' : 'meme_win', { prio: 95, cool: 6000 });
-      }
-      return;
-    }
+    // v140: rotates smoothly across ALL original + meme clips in capture/captured/good_move!
     if (this.isBot(st, e.player)) {
       const choices = this.prev ? new Set(R.legalMoves(this.prev).map(m => m.color + m.from)).size : 1;
-      this.say(st, e.player, choices >= 2 && Math.random() < 0.35 && FV.has('good_move') ? 'good_move' : 'capture');
-    } else {
-      const v = victims.find(c => this.isBot(st, c));
-      if (v) this.say(st, v, 'captured');
+      this.say(st, e.player, choices >= 2 && Math.random() < 0.3 && FV.has('good_move') ? 'good_move' : 'capture', { chance: 0.88 });
+      return;
     }
+    if (bn && iAmVictim && !iAmCaptor) {
+      this.say(st, victims[0] || e.player, 'captured', { chance: 0.9 });
+      return;
+    }
+    if (bn && iAmCaptor) {
+      this.say(st, e.player, 'capture', { chance: 0.88 });
+      return;
+    }
+    const v = victims.find(c => this.isBot(st, c));
+    if (v) this.say(st, v, 'captured', { chance: 0.88 });
   },
   home(st, e) {
     if (!this.live()) return;
     const c = e.color;
     const h = this.homeOf(st, c);
-    if (getLang() === 'bn' && h < 4 && Math.random() < 0.5) {
-      this.sayMeme(st, c, h === 3 ? 'meme_hurry' : 'meme_fun', { prio: 80, cool: 14000 });
-      return;
-    }
     if (this.isBot(st, c)) {
-      if (h < 4) this.say(st, c, h === 3 ? 'one_left' : 'home', { chance: h === 3 ? 1 : 0.8 });
-    } else if (this.homeOf(st, c) < 4) this.say(st, this.pick(this.bots(st)), 'brag', { chance: 0.3 });
+      if (h < 4) this.say(st, c, h === 3 ? 'one_left' : 'home', { chance: h === 3 ? 0.9 : 0.6 });
+    } else if (getLang() === 'bn' && h < 4) {
+      this.say(st, c, 'home', { chance: 0.45 });
+    } else if (h < 4) {
+      this.say(st, this.pick(this.bots(st)), 'brag', { chance: 0.25 });
+    }
   },
   moved(st, e) {
     const prev = this.prev;
     if (!this.live() || !prev || (e.captures && e.captures.length) || e.to === R.HOME) return;
     const c = e.color;
-    if (getLang() === 'bn' && e.from === -1 && Math.random() < 0.3) {
-      this.sayMeme(st, c, 'meme_fun', { prio: 62, cool: 22000 });
-      return;
-    }
-    if (getLang() === 'bn' && !this.isBot(st, e.player) && !mySeats().includes(st.colors.indexOf(e.player)) && Math.random() < 0.16) {
-      // প্রতিপক্ষের চাল দেখে / ঠাট্টা
-      this.sayMeme(st, e.player, Math.random() < 0.55 ? 'meme_natok' : 'meme_tease', { prio: 56, cool: 26000 });
-      return;
-    }
     if (this.isBot(st, e.player)) {
-      if (e.from === -1) { this.say(st, c, 'token_out', { chance: 0.45 }); return; }
+      if (e.from === -1) { this.say(st, c, 'token_out', { chance: 0.32 }); return; }
       const abs = R.absPos(c, e.to);
-      if (abs >= 0 && R.isSafeAbs(abs) && this.threatened(prev, c).has(e.token)) { this.say(st, c, 'safe', { chance: 0.8 }); return; }
+      if (abs >= 0 && R.isSafeAbs(abs) && this.threatened(prev, c).has(e.token)) { this.say(st, c, 'safe', { chance: 0.65 }); return; }
+    } else if (getLang() === 'bn' && !mySeats().includes(st.colors.indexOf(e.player))) {
+      // Gentle occasional tease on opponent's normal move (rotates brag_1..3 + natok + tease)
+      this.say(st, e.player, 'brag', { chance: 0.09 });
     }
   },
   after(st, myTurn) {
@@ -563,39 +532,27 @@ const FUN = {
     this.saidSeq = st.seq;
     this.clearHurry();
     const c = st.colors[st.turn], seq = st.seq;
-    const bn = getLang() === 'bn';
     const still = () => this.live() && stateOf() && stateOf().seq === seq;
-    // Bangla meme: when any piece is in danger right before a turn!
-    if (bn && this.threatened(st, c).size && (!prev || !this.threatened(prev, c).size) && Math.random() < 0.42) {
-      setTimeout(() => { if (still()) this.sayMeme(stateOf(), c, 'meme_danger', { prio: 68, cool: 24000 }); }, 260);
-    }
     if (this.isBot(st, c)) {
       setTimeout(() => {
         if (!still()) return;
         const left = st.tokens[c].filter(p => p !== R.HOME);
-        if (this.homeOf(st, c) === 3 && left.length === 1 && left[0] >= R.LAST_TRACK) {
-          if (bn && Math.random() < 0.7) { this.sayMeme(stateOf(), c, 'meme_hurry', { prio: 74, cool: 26000 }); return; }
-          this.say(stateOf(), c, 'near_win', { chance: 0.7 }); return;
-        }
+        if (this.homeOf(st, c) === 3 && left.length === 1 && left[0] >= R.LAST_TRACK) { this.say(stateOf(), c, 'near_win', { chance: 0.6 }); return; }
         const ns = this.chances(st, c).ns.filter(n => FV.has('need_' + n));
-        if (ns.length) { this.say(stateOf(), c, 'need_' + this.pick(ns), { chance: 0.85 }); return; }
-        if (this.threatened(st, c).size && (!prev || !this.threatened(prev, c).size || Math.random() < 0.3)) {
-          if (bn) { this.sayMeme(stateOf(), c, 'meme_danger', { prio: 66, cool: 24000 }); return; }
-          this.say(stateOf(), c, 'danger', { chance: 0.55 });
-        }
-      }, 120);
+        if (ns.length) { this.say(stateOf(), c, 'need_' + this.pick(ns), { chance: 0.55 }); return; }
+        if (this.threatened(st, c).size && (!prev || !this.threatened(prev, c).size || Math.random() < 0.25)) this.say(stateOf(), c, 'danger', { chance: 0.42 });
+      }, 150);
       return;
+    }
+    if (getLang() === 'bn' && this.threatened(st, c).size && (!prev || !this.threatened(prev, c).size)) {
+      setTimeout(() => { if (still()) this.say(stateOf(), c, 'danger', { chance: 0.34 }); }, 280);
     }
     if (!myTurn) return;
     const who = () => this.pick(this.bots(stateOf() || st)) || c;
-    this.hurryT.push(setTimeout(() => {
-      if (!still() || stateOf().phase !== 'roll') return;
-      if (bn && Math.random() < 0.65) { this.sayMeme(stateOf(), who(), 'meme_hurry', { prio: 52, cool: 28000 }); return; }
-      this.say(stateOf(), who(), 'hurry_1');
-    }, 8000));
-    this.hurryT.push(setTimeout(() => { if (still() && stateOf().phase === 'roll') this.say(stateOf(), who(), 'hurry_2'); }, 17000));
+    this.hurryT.push(setTimeout(() => { if (still() && stateOf().phase === 'roll') this.say(stateOf(), who(), 'hurry_1', { chance: 0.7 }); }, 10500));
+    this.hurryT.push(setTimeout(() => { if (still() && stateOf().phase === 'roll') this.say(stateOf(), who(), 'hurry_2', { chance: 0.7 }); }, 20500));
   },
-  // the end: Bangla uses iconic "এটাই বাস্তব!" on win & "তখন আমার আবেগে কাজ করছিল!" on loss
+  // the end: rotates ALL original win/lose clips + meme_win / meme_lose cleanly!
   result(st) {
     this.clearHurry();
     const winners = st.colors.filter(c => st.teams[c] === st.winnerTeam);
@@ -605,13 +562,13 @@ const FUN = {
     setTimeout(() => {
       if (!live()) return;
       if (getLang() === 'bn') {
-        if (iWon) FV.sayMeme('meme_win', { prio: 100, cool: 0, late: 2000 });
-        else FV.sayMeme('meme_lose', { prio: 100, cool: 0, late: 2000 });
+        if (iWon) FV.say('win', { late: 2000, cool: 0 });
+        else FV.say('lose', { late: 2000, cool: 0 });
         return;
       }
       if (wBot) FV.say(this.behind[wBot] && FV.has('comeback') && Math.random() < 0.6 ? 'comeback' : 'win', { late: 1500, voice: this.voiceOf(st, wBot) });
       else if (lBot) FV.say('lose', { late: 1500, voice: this.voiceOf(st, lBot) });
-    }, 650);
+    }, 700);
   },
 };
 

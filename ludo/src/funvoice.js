@@ -15,10 +15,27 @@ const PRIO = {
 };
 // the least time between two lines of the same moment, so nothing gets repeated over and over
 const COOL = {
-  six: 14000, six_streak: 20000, no_six: 25000, token_out: 30000, safe: 22000, danger: 25000, threat: 25000,
-  mistake: 40000, brag: 22000, need: 12000, near_win: 40000, hurry_1: 30000, hurry_2: 30000, home: 8000,
+  start: 45000,
+  six: 20000,
+  six_streak: 24000,
+  no_six: 30000,
+  token_out: 36000,
+  capture: 10000,
+  good_move: 18000,
+  captured: 10000,
+  safe: 28000,
+  danger: 32000,
+  threat: 30000,
+  mistake: 35000,
+  brag: 28000,
+  need: 18000,
+  near_win: 40000,
+  hurry_1: 36000,
+  hurry_2: 40000,
+  home: 16000,
 };
-const GAP = 2200;   // quiet time after a line before a small one may play
+const GAP = 5200;       // calm quiet breathing room after any normal line so voices never feel spammy
+const HIGH_GAP = 1600;  // minimum gap even for big moments (except win/lose/comeback)
 // v75: each AI at the table speaks the same recordings in its own voice, changed only a little so it stays
 // natural: the first AI is the recording as it is, the second a little deeper and heavier, the third a
 // little thinner and quicker. rate moves pitch and pace together; the shelf gives the weight or the brightness.
@@ -43,8 +60,27 @@ function voiceChain(ctx, src, v, vol) {
 }
 
 let lang = 'bn';
-const bufs = new Map(), loading = new Map(), lastTake = {}, lastAt = {};
+const bufs = new Map(), loading = new Map(), lastTake = {}, lastAt = {}, decks = {};
 let cur = null, curPrio = 0, busyUntil = 0, endAt = 0;
+
+// Round-robin shuffle bag: plays every clip in a category once before repeating any clip!
+function nextFromDeck(lk, total) {
+  if (total <= 1) return 0;
+  let d = decks[lk];
+  if (!d || !d.length || d.some(i => i >= total)) {
+    d = Array.from({ length: total }, (_, i) => i);
+    for (let i = d.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [d[i], d[j]] = [d[j], d[i]];
+    }
+    // Avoid repeating the clip that just played at the end of the previous cycle
+    if (lastTake[lk] != null && d[d.length - 1] === lastTake[lk]) {
+      [d[0], d[d.length - 1]] = [d[d.length - 1], d[0]];
+    }
+    decks[lk] = d;
+  }
+  return d.pop();
+}
 
 export function setFunLang(l) { if (PACK[l] && l !== lang) { lang = l; bufs.clear(); loading.clear(); } }
 
@@ -165,11 +201,45 @@ export async function sayTake(L, e, i) {
   return true;
 }
 
+// v140: Bangla meme clips are pooled TOGETHER with all original voice/bn clips in every matching category
+// and rotated via a shuffle bag (never hijacking or silencing the original voices!).
+const BN_MEME_EVENTS = {
+  start:      ['meme_start'],
+  six:        ['meme_fun'],
+  six_streak: ['meme_six_streak'],
+  no_six:     ['meme_no_six'],
+  token_out:  ['meme_fun'],
+  capture:    ['meme_capture'],
+  good_move:  ['meme_fun'],
+  captured:   ['meme_captured'],
+  brag:       ['meme_natok', 'meme_tease'],
+  danger:     ['meme_danger'],
+  mistake:    ['meme_mistake'],
+  home:       ['meme_fun'],
+  near_win:   ['meme_hurry'],
+  hurry_1:    ['meme_hurry'],
+  win:        ['meme_win'],
+  lose:       ['meme_lose'],
+};
+function poolFor(L, e) {
+  const base = (PACK[L] && PACK[L][e]) || [];
+  const bw = (WORDS[L] && WORDS[L][e]) || [];
+  const list = base.map((_, i) => ({ u: url(L, e, i), w: bw[i] || '', tag: `${L}/${e}_${i + 1}` }));
+  if (L === 'bn' && BN_MEME_EVENTS[e]) {
+    for (const mk of BN_MEME_EVENTS[e]) {
+      if (BN_MEMES[mk]) list.push({ u: memeUrl(mk), w: BN_MEMES[mk], tag: `bn/${mk}` });
+    }
+  }
+  return list;
+}
+
 /**
  * Say the line for this moment, maybe. chance: how often it is said at all; a line too late to fit
  * the moment (still loading after `late` ms) is dropped instead of playing out of place.
+ * v140: uses round-robin shuffle bag per category so ALL original + meme clips take turns evenly
+ * with calm breathing gaps so it never feels repetitive or annoying.
  */
-export async function say(ev, { chance = 1, late = 700, cool, onPlay, voice = 0, take = null } = {}) {
+export async function say(ev, { chance = 1, late = 900, cool, onPlay, voice = 0, take = null } = {}) {
   if (window.__fvsure) chance = 1;   // tests only
   if (!on() || Math.random() > chance) return false;
   const f = find(ev);
@@ -181,15 +251,19 @@ export async function say(ev, { chance = 1, late = 700, cool, onPlay, voice = 0,
   if (lastAt[ck] && now - lastAt[ck] < cd) return false;
   const p = PRIO[ev] || 30;
   if (now < busyUntil && p < curPrio + 25) return false;
-  if (now >= busyUntil && now - endAt < GAP && p < 80) return false;
+  if (now >= busyUntil) {
+    const gapNeeded = p >= 98 ? 0 : p >= 80 ? HIGH_GAP : GAP;
+    if (gapNeeded && now - endAt < gapNeeded) return false;
+  }
   if (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking) { if (p < 80) return false; try { speechSynthesis.cancel(); } catch {} }
-  const takes = PACK[L][e];
-  let i = (take != null && take >= 0 && take < takes.length) ? take : Math.floor(Math.random() * takes.length);
+  const pool = poolFor(L, e);
+  if (!pool.length) return false;
   const lk = L + '/' + e;
-  if (take == null && takes.length > 1 && i === lastTake[lk]) i = (i + 1 + Math.floor(Math.random() * (takes.length - 1))) % takes.length;
+  const i = (take != null && take >= 0 && take < pool.length) ? take : nextFromDeck(lk, pool.length);
+  const pick = pool[i];
   lastAt[ck] = now;   // counted even if it ends up too late, so a missed moment isn't said later
   const t0 = performance.now();
-  const buf = await load(url(L, e, i));
+  const buf = await load(pick.u);
   if (!buf || performance.now() - t0 > late || !on()) return false;
   const ctx = audioCtx();
   if (!ctx) return false;
@@ -201,13 +275,13 @@ export async function say(ev, { chance = 1, late = 700, cool, onPlay, voice = 0,
   const rate = voiceChain(ctx, src, voice, Math.max(0, Math.min(1.4, (settings.sfxVol ?? 1) * 1.15)));
   src.start();
   const ms = buf.duration * 1000 / rate;
-  if (window.__fvlog) window.__fvlog.push(`${L}/${e}_${i + 1}` + (voice ? ` voice${voice + 1}` : ''));
+  if (window.__fvlog) window.__fvlog.push(pick.tag + (voice ? ` voice${voice + 1}` : ''));
   cur = src; curPrio = p;
   busyUntil = performance.now() + ms;
   endAt = busyUntil;
   src.onended = () => { if (cur === src) { cur = null; curPrio = 0; } };
-  // v63: the words go in the speaking AI's bubble, only when the voice is in the game's own language
-  const words = L === lang && WORDS[L] && WORDS[L][e] ? WORDS[L][e][i] : '';
+  // v63: the words go in the speaking player's bubble, only when the voice is in the game's own language
+  const words = L === lang ? pick.w : '';
   try { onPlay && onPlay({ ev: e, words, ms }); } catch {}
   return { ev: e, words };
 }
