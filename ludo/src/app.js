@@ -1,27 +1,27 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=129';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=129';
-import { Board, PAL } from './board.js?v=129';
-import { sfx, sound, setSound } from './sound.js?v=129';
-import { chooseMove } from './bot.js?v=129';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=129';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=129';
-import { music } from './music.js?v=129';
-import { VoiceHost, VoiceClient } from './voice.js?v=129';
-import { cloud } from './cloud.js?v=129';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=129';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=129';
-import * as FV from './funvoice.js?v=129';
-import { CONFIG } from './config.js?v=129';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=129';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=129';
-import { fillAbout } from './about.js?v=129';
-import { probe, Door } from './match.js?v=129';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=129';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=129';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=129';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=129';
-import { webPush } from './webpush.js?v=129';
+import * as R from './rules.js?v=130';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=130';
+import { Board, PAL } from './board.js?v=130';
+import { sfx, sound, setSound } from './sound.js?v=130';
+import { chooseMove } from './bot.js?v=130';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=130';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=130';
+import { music } from './music.js?v=130';
+import { VoiceHost, VoiceClient } from './voice.js?v=130';
+import { cloud } from './cloud.js?v=130';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=130';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=130';
+import * as FV from './funvoice.js?v=130';
+import { CONFIG } from './config.js?v=130';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=130';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=130';
+import { fillAbout } from './about.js?v=130';
+import { probe, Door } from './match.js?v=130';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=130';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=130';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=130';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=130';
+import { webPush } from './webpush.js?v=130';
 
 const $ = s => document.querySelector(s);
 // 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
@@ -2113,10 +2113,10 @@ function renderKoFloat() {
   if (!ko) {
     // No active 1v1 KO match: on Home screen show Live Started or Upcoming Scheduled Tournament!
     bar.classList.remove('is-live-tr', 'is-up');
-    const tr = curScreen === 'home' ? (LIVE_TR || UPCOMING_TR) : null;
-    if (!tr) { bar.classList.add('hidden'); return; }
-    const isLive = tr.status === 'live';
-    const targetMs = isLive ? new Date(tr.ends_at).getTime() : new Date(tr.starts_at).getTime();
+    const trItem = curScreen === 'home' ? (LIVE_TR || UPCOMING_TR) : null;
+    if (!trItem) { bar.classList.add('hidden'); return; }
+    const isLive = trItem.status === 'live';
+    const targetMs = isLive ? new Date(trItem.ends_at).getTime() : new Date(trItem.starts_at).getTime();
     const left = targetMs - nowMs;
     if (!isLive && left <= 0) {
       bar.classList.add('hidden');
@@ -2127,13 +2127,24 @@ function renderKoFloat() {
     bar.classList.remove('hidden');
     bar.classList.toggle('is-live-tr', isLive);
     bar.classList.toggle('is-up', !isLive);
-    $('#ko-f-tx').textContent = `${isLive ? '🔥' : '🕒'} ${tr.title}`;
+    const txEl = $('#ko-f-tx');
+    const txVal = tr(`${isLive ? '🔥' : '🕒'} ${trItem.title || ''}`.trim());
+    if (txEl.textContent !== txVal) txEl.textContent = txVal;
     const cd = $('#ko-f-cd');
-    cd.textContent = isLive ? 'লাইভ!' : fmtClock(left);
+    if (isLive) {
+      cd.removeAttribute('data-no-tr');
+      const liveVal = tr('লাইভ!');
+      if (cd.textContent !== liveVal) cd.textContent = liveVal;
+    } else {
+      cd.setAttribute('data-no-tr', '');
+      const clk = fmtClock(left);
+      if (cd.textContent !== clk) cd.textContent = clk;
+    }
     cd.classList.toggle('urgent', !isLive && left < 60000);
     const btn = $('#ko-f-btn');
     btn.classList.remove('hidden');
-    btn.textContent = (isLive && tr.my_entry && tr.format !== 'knockout') ? 'খেলো' : 'দেখো';
+    const btnVal = tr((isLive && trItem.my_entry && trItem.format !== 'knockout') ? 'খেলো' : 'দেখো');
+    if (btn.textContent !== btnVal) btn.textContent = btnVal;
     btn.onclick = () => { sfx.unlock(); sfx.click(); openTournaments(); };
     return;
   }
@@ -2152,22 +2163,27 @@ function renderKoFloat() {
   if (!inGameMatch && ko.status === 'playing' && (!koRoundTimerOn(ko) || !targetMs)) {
     bar.classList.remove('hidden');
     $('#ko-f-tx').textContent = `⚔️ ${ko.opp}`;
-    $('#ko-f-cd').textContent = 'চলছে';
-    $('#ko-f-cd').classList.remove('urgent');
+    const cd = $('#ko-f-cd');
+    cd.removeAttribute('data-no-tr');
+    const runVal = tr('চলছে');
+    if (cd.textContent !== runVal) cd.textContent = runVal;
+    cd.classList.remove('urgent');
     const btn = $('#ko-f-btn');
     btn.classList.remove('hidden');
-    btn.textContent = 'ঢোকো';
+    const enterVal = tr('ঢোকো');
+    if (btn.textContent !== enterVal) btn.textContent = enterVal;
     btn.onclick = () => { sfx.unlock(); sfx.click(); if (LIVE_KO) enterKnockoutMatch(LIVE_KO.id, btn); };
     return;
   }
   bar.classList.remove('hidden');
-  $('#ko-f-tx').textContent = inGameMatch ? 'রাউন্ড বাকি' : `${koWaitFuture ? '🕒' : '⚔️'} ${ko.opp}`;
+  $('#ko-f-tx').textContent = inGameMatch ? tr('রাউন্ড বাকি') : `${koWaitFuture ? '🕒' : '⚔️'} ${ko.opp}`;
   const cd = $('#ko-f-cd');
+  cd.setAttribute('data-no-tr', '');
   cd.textContent = targetMs ? fmtClock(left) : '--:--';
   cd.classList.toggle('urgent', targetMs > 0 && left < 60000);
   const btn = $('#ko-f-btn');
   btn.classList.toggle('hidden', !!inGameMatch);
-  btn.textContent = 'ঢোকো';
+  btn.textContent = tr('ঢোকো');
   btn.onclick = () => { sfx.unlock(); sfx.click(); if (LIVE_KO) enterKnockoutMatch(LIVE_KO.id, btn); };
 }
 function scheduleTrWake(items) {

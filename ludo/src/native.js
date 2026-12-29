@@ -2,7 +2,7 @@
 // with Google Play Billing, and push notifications. In a web browser every
 // function here quietly does nothing, so the web game never shows ads or a
 // purchase button.
-import { CONFIG } from './config.js?v=129';
+import { CONFIG } from './config.js?v=130';
 
 function plugin(name) {
   const C = globalThis.Capacitor;
