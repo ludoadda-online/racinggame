@@ -1325,6 +1325,21 @@ export default {
   "এখনই রুমে ঢুকে অপেক্ষা করো — নির্ধারিত সময়ে সবাই থাকলে অটো শুরু হবে।": "Enter the room now and wait — auto-starts at start time when everyone is ready.",
   "✓ সবাই রুমে আছ! সময় শেষ হলেই অটো খেলা শুরু হবে।": "✓ Everyone is in! Auto-starts when countdown hits zero.",
   "⚡ সবাই রুমে প্রস্তুত! অটো খেলা শুরু হচ্ছে…": "⚡ Everyone is ready! Starting match…",
+  "🏆 বিজয়ী!": "🏆 Winner!",
+  "🥈 রানার-আপ": "🥈 Runner-Up",
+  "🥉 ৩য় স্থান": "🥉 3rd Place",
+  "পরাজয়": "Defeat",
+  "অসাধারণ খেলেছ! বোর্ডে আজ তুমিই সেরা!": "Amazing game! You ruled the board today!",
+  "দুর্দান্ত জয়! পরের রাউন্ডে এগিয়ে গেছ!": "Great win! You advanced to the next round!",
+  "হার-জিত খেলার অংশ — পরের ম্যাচে ঘুরে দাঁড়াও!": "Win or lose, it's part of the game — bounce back next match!",
+  "মন খারাপ করো না — পরের টুর্নামেন্টে ফিরে এসো!": "Don't worry — come back stronger next tournament!",
+  "গুটি কাটা": "Captures",
+  "ঘরে তোলা": "Home",
+  "ছক্কা": "Sixes",
+  "তুমি": "You",
+  "🔥 আবার লড়ো": "🔥 Rematch",
+  "🔥 আবার লড়ো (রুমে ফেরো)": "🔥 Rematch (Back to room)",
+  "🚀 আবার খেলো": "🚀 Play Again",
 };
 
 // whole patterns, tried before single phrases (for word order Bangla and English don't share)

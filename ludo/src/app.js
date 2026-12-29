@@ -935,6 +935,10 @@ const game = {
     if (!title.includes('🎉') && st.places && st.colors.length > 2 && myPlace > 1) title = `তুমি ${PLACE[myPlace]} হয়েছ`;
     if (st.byForfeit && iWon) toast('অন্যরা খেলা ছেড়ে চলে গেছে, তাই তুমি জিতলে');
     const won = title.includes('🎉') || (S.kind === 'local' && mine.length > 1);
+    // Capture match stats before record() resets myCaps
+    const statCaps = this.myCaps || 0;
+    const statHomes = mine.reduce((a, i) => a + (st.tokens[st.colors[i]] ? st.tokens[st.colors[i]].filter(p => p === R.HOME).length : 0), 0);
+    const statSixes = mine.reduce((a, i) => a + ((st.stats && st.stats.sixes && st.stats.sixes[st.colors[i]]) || 0), 0);
     const gameKey = (S.code || 'local') + ':' + st.seq + ':' + st.winnerTeam;
     if (this.recorded !== this.gameId) this.record(st, won);
     else if (this.adDue) { this.adDue = false; maybeInterstitial(); }
@@ -942,13 +946,40 @@ const game = {
     won ? sfx.win() : sfx.lose();
     if (!this.funSaid || this.funSaid !== gameKey) { this.funSaid = gameKey; FUN.result(st); }   // v63
     if (won) confetti();
-    $('.trophy').textContent = won ? '🏆' : '🎲';
-    $('#res-title').textContent = title;
+    const koRes = isKoRoom() || !!(LAST_TM && S && S.code && String(S.code).toUpperCase() === String(LAST_TM.room_code || '').toUpperCase());
+    const koMeta = ACTIVE_TM || LAST_TM || {};
+    const resSheet = $('#ov-result .sheet.result');
+    if (resSheet) {
+      resSheet.classList.toggle('is-win', won);
+      resSheet.classList.toggle('is-lose', !won);
+      resSheet.classList.toggle('ko-result', koRes);
+    }
+    const cleanTitle = title.replace(/\s*🎉\s*/g, '').trim();
+    $('#res-title').textContent = cleanTitle;
+    const badgeEl = $('#res-congrats');
+    if (badgeEl) {
+      badgeEl.classList.remove('hidden');
+      badgeEl.textContent = won
+        ? (koRes ? '🏆 বিজয়ী!' : '🎊 অভিনন্দন! 🎊')
+        : (myPlace === 2 ? '🥈 রানার-আপ' : myPlace === 3 ? '🥉 ৩য় স্থান' : 'পরাজয়');
+    }
+    const subEl = $('#res-sub');
+    if (subEl) {
+      subEl.textContent = won
+        ? (koRes ? 'দুর্দান্ত জয়! পরের রাউন্ডে এগিয়ে গেছ!' : 'অসাধারণ খেলেছ! বোর্ডে আজ তুমিই সেরা!')
+        : (koRes ? 'মন খারাপ করো না — পরের টুর্নামেন্টে ফিরে এসো!' : 'হার-জিত খেলার অংশ — পরের ম্যাচে ঘুরে দাঁড়াও!');
+    }
+    const statsEl = $('#res-stats');
+    if (statsEl) {
+      statsEl.classList.remove('hidden');
+      statsEl.innerHTML = `<div class="res-stat"><b>${bn(statCaps)}</b><small>গুটি কাটা</small></div>
+        <div class="res-stat"><b>${bn(statHomes)}/৪</b><small>ঘরে তোলা</small></div>
+        <div class="res-stat"><b>${bn(statSixes)}</b><small>ছক্কা</small></div>`;
+    }
     // v61: a quick-win rule says how it was won
     const wb = st.winBy && R.WIN_RULES[st.winBy] ? st.winBy : null;
     $('#res-why').textContent = wb === 'kill1' ? '🗡️ এক কাটায় জয়: প্রথম গুটি কেটে খেলা শেষ' : wb === 'home1' ? '🏠 এক ঘরে জয়: প্রথম গুটি ঘরে তুলে খেলা শেষ' : '';
     $('#res-why').classList.toggle('hidden', !wb);
-    $('#res-congrats').classList.toggle('hidden', !won);   // v50: a real congratulations page for a win
     mrecWanted = won && isNativeApp() && ads.started && !adsOff() && cfgOn('ad_win_mrec_on');
     if (mrecWanted) adPending = false;   // a win page with its ad strip gets no full-screen ad after it
     // order: finished first, then by progress
@@ -959,20 +990,18 @@ const game = {
     $('#res-list').classList.toggle('ranked', ranked);
     $('#res-list').innerHTML = order.map((c, k) => {
       const i = st.colors.indexOf(c);
+      const isMe = S.kind !== 'local' && mine.includes(i);
       const home = st.tokens[c].filter(p => p === R.HOME).length;
       const pl = ranked ? `<b class="pl">${MEDAL[k + 1] || ''}${PLACE[k + 1]}</b>` : '';
       const gone = R.isOut(st, c) ? ', খেলা ছেড়ে গেছে' : '';
-      return `<li>${pl}<span class="dot" style="background:${PAL[c].main}"></span>${esc(lb.seats[i].name)}${lb.seats[i].kind === 'bot' ? AI_BADGE : ''} <small>(${COLOR_BN[c]}, ঘরে ${bn(home)}/৪${gone})</small></li>`;
+      const meTag = isMe ? '<span class="res-me">তুমি</span>' : '';
+      return `<li class="${isMe ? 'is-me' : ''}">${pl}<span class="dot" style="background:${PAL[c].main}"></span><span class="res-nm">${esc(lb.seats[i].name)}${lb.seats[i].kind === 'bot' ? AI_BADGE : ''}${meTag}</span><small>(${COLOR_BN[c]}, ঘরে ${bn(home)}/৪${gone})</small></li>`;
     }).join('');
-    const koRes = isKoRoom() || !!(LAST_TM && S && S.code && String(S.code).toUpperCase() === String(LAST_TM.room_code || '').toUpperCase());
-    const koMeta = ACTIVE_TM || LAST_TM || {};
-    const resSheet = $('#ov-result .sheet.result');
-    if (resSheet) resSheet.classList.toggle('ko-result', koRes);
     const krHero = $('#ko-res-hero');
     if (krHero) {
       if (koRes) {
         const rName = koMeta.round ? koRoundName(koMeta.round, koMeta.max_round || koMeta.round) : 'নকআউট ম্যাচ';
-        krHero.className = `ko-res-hero${won ? ' won' : ''}`;
+        krHero.className = `ko-res-hero${won ? ' won' : ' lost'}`;
         krHero.innerHTML = `<span class="kr-t">${won ? '🏆 গ্রুপ রাউন্ড জয়!' : '⚔️ টুর্নামেন্ট ম্যাচ শেষ'}</span>
           <span class="kr-s">${esc(koMeta.title || 'টুর্নামেন্ট')} · ${rName}${koMeta.slot ? ` #${bn(koMeta.slot)}` : ''}</span>
           <span class="kr-p">${won ? 'পরের রাউন্ডে এগিয়ে গেছ — গ্রুপে সময় ও প্রতিপক্ষ দেখো' : 'চূড়ান্ত ফলাফল ও প্রাইজ আপডেট গ্রুপে দেখো'}</span>`;
@@ -983,7 +1012,7 @@ const game = {
     }
     const canAgain = koRes || !S.client;
     $('#btn-again').classList.toggle('hidden', !canAgain);
-    $('#btn-again').textContent = koRes ? '🏆 গ্রুপ দেখো' : S.kind === 'host' ? 'আবার খেলো (রুমে ফেরো)' : 'আবার খেলো';
+    $('#btn-again').textContent = koRes ? '🏆 গ্রুপ দেখো' : S.kind === 'host' ? (won ? 'আবার খেলো (রুমে ফেরো)' : '🔥 আবার লড়ো (রুমে ফেরো)') : (won ? '🚀 আবার খেলো' : '🔥 আবার লড়ো');
     overlay('result', true);
     setBanner(watching() ? 'খেলা শেষ, আবার শুরু হলে এখানেই দেখবে' : S.kind === 'client' ? 'হোস্ট চাইলে আবার শুরু করবে' : 'খেলা শেষ');
   },
