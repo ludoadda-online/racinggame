@@ -73,12 +73,66 @@ function load(u) {
   loading.set(u, p);
   return p;
 }
+// v139: Bangla-only viral meme reaction clips (strictly plays ONLY when lang === 'bn')
+export const BN_MEMES = {
+  meme_capture:    'ও আমার মা গো!',
+  meme_six_streak: 'মুরুব্বি মুরুব্বি, উঁহু উঁহু!',
+  meme_natok:      'নাটক কম করো, প্রিয়!',
+  meme_danger:     'প্লিজ আমাকে ক্ষমা করে দাও!',
+  meme_win:        'এটাই বাস্তব!',
+  meme_captured:   'রাগ করলা?',
+  meme_fun:        'ঐ কিরে, মধু! মধু!',
+  meme_tease:      'আহা নারী, কত সুন্দর অভিনয় করে!',
+  meme_no_six:     'চাচা, হেনা কোথায়?',
+  meme_start:      'এই, তোমরা কেমন আছো?',
+  meme_hurry:      'চিল্লাইয়া মার্কেট পাওয়া যাইবো!',
+  meme_mistake:    'আমি কি একবার বলছি আমি নির্দোষ?',
+  meme_lose:       'তখন আমার আবেগে কাজ করছিল!',
+};
+const memeUrl = k => `voice/bn/${k}.mp3?v=139`;
+
+/** Play a Bangla-only viral meme dialogue for the current Ludo situation. */
+export async function sayMeme(key, { prio = 85, cool = 14000, chance = 1, late = 1100, voice = 0, onPlay } = {}) {
+  if (lang !== 'bn' || !on() || !BN_MEMES[key]) return false;
+  if (Math.random() > chance) return false;
+  const now = performance.now();
+  if (lastAt[key] && now - lastAt[key] < cool) return false;
+  if (now < busyUntil && prio < curPrio + 15) return false;
+  if (now >= busyUntil && now - endAt < 1200 && prio < 88) return false;
+  if (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking) {
+    if (prio < 80) return false;
+    try { speechSynthesis.cancel(); } catch {}
+  }
+  lastAt[key] = now;
+  const t0 = performance.now();
+  const buf = await load(memeUrl(key));
+  if (!buf || performance.now() - t0 > late || !on() || lang !== 'bn') return false;
+  const ctx = audioCtx();
+  if (!ctx) return false;
+  if (performance.now() < busyUntil && prio < curPrio + 15) return false;
+  stop();
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const rate = voiceChain(ctx, src, voice, Math.max(0, Math.min(1.4, (settings.sfxVol ?? 1) * 1.18)));
+  src.start();
+  const ms = buf.duration * 1000 / rate;
+  if (window.__fvlog) window.__fvlog.push(`bn/${key}`);
+  cur = src; curPrio = prio;
+  busyUntil = performance.now() + ms;
+  endAt = busyUntil;
+  src.onended = () => { if (cur === src) { cur = null; curPrio = 0; } };
+  const words = BN_MEMES[key];
+  try { onPlay && onPlay({ ev: key, words, ms }); } catch {}
+  return { ev: key, words };
+}
+
 /** Fetch this language's lines in the background (a game is about to start). */
 export function preload() {
   if (!on()) return;
   const list = [];
   const langs = lang === 'hi' ? ['hi', 'ur'] : [lang];
   for (const L of langs) for (const [e, takes] of Object.entries(PACK[L] || {})) takes.forEach((_, i) => list.push(url(L, e, i)));
+  if (lang === 'bn') for (const k of Object.keys(BN_MEMES)) list.push(memeUrl(k));
   let k = 0;
   const next = () => { if (k < list.length) load(list[k++]).then(next); };
   for (let n = 0; n < 4; n++) next();
