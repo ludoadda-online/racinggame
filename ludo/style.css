@@ -3102,6 +3102,7 @@ body.has-banner.ingame .ko-float { top: calc(var(--banner-h, 60px) + 56px + var(
   background: rgba(15,23,42,.62); border: 1.5px solid rgba(253,224,71,.42);
   border-radius: 999px; padding: 7px 16px; font-size: 16px; color: #fef08a; margin: 2px auto;
 }
+#ov-result .sheet.result .res-coins:has(.coin)::before { content: none; display: none; }
 #ov-result .sheet.result .res-coins small { color: #cbd5e1; }
 #ov-result .sheet.result .res-coins.nocoin { border-color: rgba(255,255,255,.16); background: rgba(255,255,255,.06); border-radius: 14px; padding: 7px 12px; }
 #ov-result .sheet.result .res-coins.nocoin .nc b { color: #e2e8f0; }

@@ -960,7 +960,7 @@ const game = {
     if (badgeEl) {
       badgeEl.classList.remove('hidden');
       badgeEl.textContent = won
-        ? (koRes ? '🏆 বিজয়ী!' : '🎊 অভিনন্দন! 🎊')
+        ? (koRes ? '🏆 বিজয়ী!' : 'অভিনন্দন!')
         : (myPlace === 2 ? '🥈 রানার-আপ' : myPlace === 3 ? '🥉 ৩য় স্থান' : 'পরাজয়');
     }
     const subEl = $('#res-sub');
