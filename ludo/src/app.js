@@ -5183,19 +5183,24 @@ function renderKnockoutCard(t, nowMs, ST, endTxt, tt, joinBtn) {
   if (t.win_rule === 'kill1') ruleChips.push(`<span class="v105-mode v131-rule">💥 ১ কাটায় জয়</span>`);
   if (t.win_rule === 'home1') ruleChips.push(`<span class="v105-mode v131-rule">🏠 ১ ঘরে জয়</span>`);
 
+  const hasWcData = ms.length > 0 || (Array.isArray(t.standings) && t.standings.length > 0);
   const tabsHtml = isWC
-    ? `<div class="ko-tabs">
-        <button data-kt="${esc(t.id)}" data-kv="my" class="${tab === 'my' ? 'on' : ''}">⚔️ আমার ম্যাচ</button>
-        <button data-kt="${esc(t.id)}" data-kv="grp" class="${tab === 'grp' ? 'on' : ''}">📊 গ্রুপ টেবিল</button>
-        <button data-kt="${esc(t.id)}" data-kv="br" class="${tab === 'br' ? 'on' : ''}">🏆 নকআউট</button>
-      </div>${tab === 'my' ? myHtml : tab === 'grp' ? grpHtml : brHtml}`
+    ? (hasWcData
+      ? `<div class="ko-tabs">
+          <button data-kt="${esc(t.id)}" data-kv="my" class="${tab === 'my' ? 'on' : ''}">⚔️ আমার ম্যাচ</button>
+          <button data-kt="${esc(t.id)}" data-kv="grp" class="${tab === 'grp' ? 'on' : ''}">📊 গ্রুপ টেবিল</button>
+          <button data-kt="${esc(t.id)}" data-kv="br" class="${tab === 'br' ? 'on' : ''}">🏆 নকআউট</button>
+        </div>${tab === 'my' ? myHtml : tab === 'grp' ? grpHtml : brHtml}`
+      : `<div class="ko-note">শুরুর সময় হলেই অটো গ্রুপ A, B, C... তৈরি হবে।</div>`)
     : (ms.length
       ? `<div class="ko-tabs"><button data-kt="${esc(t.id)}" data-kv="my" class="${tab === 'my' ? 'on' : ''}">⚔️ আমার ম্যাচ</button><button data-kt="${esc(t.id)}" data-kv="br" class="${tab === 'br' ? 'on' : ''}">🏆 গ্রুপ</button></div>${tab === 'my' ? myHtml : brHtml}`
       : brHtml);
 
+  const timeChip = t.round_minutes > 0 ? `<span class="v105-mode">⏱️ ${bn(t.round_minutes)} মিঃ/রাউন্ড</span>` : '';
+
   return `<div class="v100-card${t.status === 'live' ? ' is-live' : t.status === 'ended' ? ' is-ended' : ''}" data-ko-card="${esc(t.id)}">
     <div class="v100-row"><b class="v100-th">${ico3d(tt.id, 'ico3d-tt')}<span class="v100-tt">${esc(tt.text)}</span></b><span class="v100-pill is-${esc(t.status)}"><span>${ST[t.status] || esc(t.status)}</span></span></div>
-    <div class="v105-chips"><span class="v105-mode ${isWC ? 'wc-fmt' : 'ko-fmt'}">${isWC ? '🌍 বিশ্বকাপ' : '⚔️ নকআউট'} · ${TR_MD_MAP[mode] || esc(mode)}</span>${ruleChips.join('')}<span class="v105-mode">${t.round_minutes > 0 ? `${bn(t.round_minutes)} মিঃ/রাউন্ড` : '⚔️ হার-জিৎ পর্যন্ত'}</span><span class="v105-split">${splitTxt}</span></div>
+    <div class="v105-chips"><span class="v105-mode ${isWC ? 'wc-fmt' : 'ko-fmt'}">${isWC ? '🌍 বিশ্বকাপ' : '⚔️ নকআউট'} · ${TR_MD_MAP[mode] || esc(mode)}</span>${ruleChips.join('')}${timeChip}<span class="v105-split">${splitTxt}</span></div>
     <div class="v100-meta"><span class="v100-m">${ico3d('coin')} পুরস্কার: <b>${bn(t.prize_pool)} কয়েন</b></span><span class="v100-m">${ico3d('ticket')} এন্ট্রি: <b>${t.entry_fee > 0 ? bn(t.entry_fee) : 'ফ্রি'}</b></span><span class="v100-m">${ico3d('users')} ${bn(t.joined_count)}/${bn(t.max_players || t.bracket_size)}</span></div>
     ${meBar}
     ${tabsHtml}
