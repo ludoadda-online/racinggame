@@ -1473,32 +1473,33 @@ body:has(#scr-home:not(.hidden)) .netbar { bottom: calc(92px + var(--safe-b)); }
 
 
 /* ============ v42: the dress-up room (সাজঘর), worn looks and gifts ============ */
-/* dice skins: full HD crisp 3D glossy cubes both in-game (.dice) and in Closet (.cz-die3d) */
-:is(.dice, .cz-die3d)[class*="sk-"] .cube .f1 i.p { width: 84%; height: 84%; }
-:is(.dice, .cz-die3d)[class*="sk-"] .cube .f {
-  box-shadow: inset 0 1.5px 1.5px rgba(255,255,255,.72), inset -2px -3px 6px rgba(0,0,0,.44), inset 0 0 0 1px rgba(255,255,255,.32);
+/* dice skins: classic rounded style restored, full-clear HD glossy finishes both in-game (.dice) and in Closet (.cz-die) */
+.dice[class*="sk-"] .cube .f1 i.p { width: 76%; height: 76%; }
+.dice[class*="sk-"] .cube .f {
+  box-shadow: inset 0 1.5px 1.5px rgba(255,255,255,.72), inset -2px -3px 6px rgba(0,0,0,.36), inset 0 0 0 1px rgba(255,255,255,.3);
 }
-:is(.dice, .cz-die3d).sk-dice_ruby .cube { --die-core: #b91c34; }
-:is(.dice, .cz-die3d).sk-dice_ocean .cube { --die-core: #0369a1; }
-:is(.dice, .cz-die3d).sk-dice_mint .cube { --die-core: #059669; }
-:is(.dice, .cz-die3d).sk-dice_candy .cube { --die-core: #f472b6; }
-:is(.dice, .cz-die3d).sk-dice_gold .cube { --die-core: #d97706; }
-:is(.dice, .cz-die3d).sk-dice_galaxy .cube { --die-core: #2e1065; }
-:is(.dice, .cz-die3d).sk-dice_ruby .cube .f { background: radial-gradient(circle at 26% 22%, #ffa4b0 0%, #ef233c 44%, #9e0b22 100%); }
-:is(.dice, .cz-die3d).sk-dice_ocean .cube .f { background: radial-gradient(circle at 26% 22%, #7dd3fc 0%, #0284c7 45%, #0c3b82 100%); }
-:is(.dice, .cz-die3d).sk-dice_mint .cube .f { background: radial-gradient(circle at 26% 22%, #a7f3d0 0%, #10b981 48%, #046c4e 100%); }
-:is(.dice, .cz-die3d).sk-dice_candy .cube .f { background: linear-gradient(150deg, rgba(255,255,255,.55) 0%, transparent 45%), repeating-linear-gradient(135deg, #ffc2df 0 7px, #ffffff 7px 14px); }
-:is(.dice, .cz-die3d).sk-dice_gold .cube .f { background: linear-gradient(145deg, #fffbeb 0%, #fde047 26%, #f59e0b 58%, #92400e 100%); }
-:is(.dice, .cz-die3d).sk-dice_galaxy .cube .f { background: radial-gradient(circle at 22% 24%, #ffffff 0 1px, transparent 1.6px), radial-gradient(circle at 76% 32%, #fde047 0 1px, transparent 1.6px), radial-gradient(circle at 64% 74%, #f0abfc 0 1px, transparent 1.6px), radial-gradient(circle at 30% 25%, #8b5cf6 0%, #3b0764 48%, #0f0729 100%); }
-:is(.dice, .cz-die3d).sk-dice_ruby .cube .f i.p { background: radial-gradient(circle at 34% 30%, #ffffff 0%, #f8fafc 64%, #cbd5e1 100%); box-shadow: inset 0 1px 1px #fff, 0 1.5px 2px rgba(70,0,15,.68); }
-:is(.dice, .cz-die3d).sk-dice_ocean .cube .f i.p { background: radial-gradient(circle at 34% 30%, #ffffff 0%, #f0f9ff 64%, #bae6fd 100%); box-shadow: inset 0 1px 1px #fff, 0 1.5px 2px rgba(4,22,64,.72); }
-:is(.dice, .cz-die3d).sk-dice_galaxy .cube .f i.p { background: radial-gradient(circle at 32% 28%, #ffffff 0%, #e0e7ff 65%, #a5b4fc 100%); box-shadow: inset 0 1px 1px #fff, 0 1.5px 2.5px rgba(5,0,25,.82); }
-:is(.dice, .cz-die3d).sk-dice_mint .cube .f i.p { background: radial-gradient(circle at 36% 32%, #1e6b4c 0%, #062e20 65%, #021a12 100%); box-shadow: inset 0 1.5px 2.5px rgba(0,0,0,.8), 0 1px 0 rgba(167,243,208,.8); }
-:is(.dice, .cz-die3d).sk-dice_candy .cube .f i.p { background: radial-gradient(circle at 34% 30%, #ff85b8 0%, #db2777 58%, #831843 100%); box-shadow: inset 0 1px 1.5px #ffd6e8, 0 1.5px 2px rgba(100,10,50,.55); }
-:is(.dice, .cz-die3d).sk-dice_gold .cube .f i.p { background: radial-gradient(circle at 38% 34%, #78350f 0%, #451a03 68%, #270e02 100%); box-shadow: inset 0 1.5px 2.5px rgba(0,0,0,.85), 0 1px 0 rgba(254,240,138,.9); }
-.cz-die3d { position: relative; width: 36px; height: 36px; perspective: 240px; display: grid; place-items: center; filter: drop-shadow(0 6px 8px #1e0b4238); }
-.cz-die3d .cube { --h: 18px; --hc: calc(var(--h) * .93); transform: rotateX(-24deg) rotateY(32deg); transition: transform .28s var(--spring); }
-.cz-it:hover .cz-die3d .cube, .cz-it:active .cz-die3d .cube { transform: rotateX(-16deg) rotateY(46deg) scale(1.06); }
+.dice.sk-dice_ruby .cube { --die-core: #b91c34; }
+.dice.sk-dice_ocean .cube { --die-core: #0369a1; }
+.dice.sk-dice_mint .cube { --die-core: #059669; }
+.dice.sk-dice_candy .cube { --die-core: #f472b6; }
+.dice.sk-dice_gold .cube { --die-core: #d97706; }
+.dice.sk-dice_galaxy .cube { --die-core: #2e1065; }
+.dice.sk-dice_ruby .cube .f, .cz-die.sk-dice_ruby { background: radial-gradient(circle at 28% 24%, #ff9aa8 0%, #ef233c 48%, #a60d25 100%); }
+.dice.sk-dice_ocean .cube .f, .cz-die.sk-dice_ocean { background: radial-gradient(circle at 28% 24%, #7dd3fc 0%, #0ea5e9 44%, #0d4ca6 100%); }
+.dice.sk-dice_mint .cube .f, .cz-die.sk-dice_mint { background: radial-gradient(circle at 28% 24%, #a7f3d0 0%, #10b981 50%, #047857 100%); }
+.dice.sk-dice_candy .cube .f, .cz-die.sk-dice_candy { background: linear-gradient(150deg, rgba(255,255,255,.55) 0%, transparent 45%), repeating-linear-gradient(135deg, #ffc4e1 0 7px, #ffffff 7px 14px); }
+.dice.sk-dice_gold .cube .f, .cz-die.sk-dice_gold { background: linear-gradient(145deg, #fffbeb 0%, #fde047 28%, #f59e0b 62%, #a16207 100%); }
+.dice.sk-dice_galaxy .cube .f, .cz-die.sk-dice_galaxy { background: radial-gradient(circle at 24% 26%, #ffffff 0 1px, transparent 1.6px), radial-gradient(circle at 75% 30%, #fde047 0 1px, transparent 1.6px), radial-gradient(circle at 65% 74%, #f0abfc 0 1px, transparent 1.6px), radial-gradient(circle at 30% 28%, #8b5cf6 0%, #3b0764 52%, #130733 100%); }
+.dice.sk-dice_ruby .cube .f i.p, .cz-die.sk-dice_ruby i { background: radial-gradient(circle at 34% 30%, #ffffff 0%, #f8fafc 65%, #cbd5e1 100%); box-shadow: inset 0 1px 1px #fff, 0 1.5px 2px rgba(70,0,15,.65); }
+.dice.sk-dice_ocean .cube .f i.p, .cz-die.sk-dice_ocean i { background: radial-gradient(circle at 34% 30%, #ffffff 0%, #f0f9ff 65%, #bae6fd 100%); box-shadow: inset 0 1px 1px #fff, 0 1.5px 2px rgba(4,22,64,.68); }
+.dice.sk-dice_galaxy .cube .f i.p, .cz-die.sk-dice_galaxy i { background: radial-gradient(circle at 32% 28%, #ffffff 0%, #e0e7ff 65%, #a5b4fc 100%); box-shadow: inset 0 1px 1px #fff, 0 1.5px 2px rgba(5,0,25,.78); }
+.dice.sk-dice_mint .cube .f i.p, .cz-die.sk-dice_mint i { background: radial-gradient(circle at 36% 32%, #1e6b4c 0%, #062e20 65%, #021a12 100%); box-shadow: inset 0 1.5px 2px rgba(0,0,0,.78), 0 1px 0 rgba(167,243,208,.8); }
+.dice.sk-dice_candy .cube .f i.p, .cz-die.sk-dice_candy i { background: radial-gradient(circle at 34% 30%, #ff85b8 0%, #db2777 58%, #831843 100%); box-shadow: inset 0 1px 1px #ffd6e8, 0 1.5px 2px rgba(100,10,50,.52); }
+.dice.sk-dice_gold .cube .f i.p, .cz-die.sk-dice_gold i { background: radial-gradient(circle at 38% 34%, #78350f 0%, #451a03 68%, #270e02 100%); box-shadow: inset 0 1.5px 2px rgba(0,0,0,.85), 0 1px 0 rgba(254,240,138,.9); }
+.cz-die { width: 48px; height: 48px; border-radius: 14px; position: relative; display: block; box-shadow: inset 0 2px 2px rgba(255,255,255,.78), inset 0 -3px 5px rgba(0,0,0,.35), 0 6px 12px -5px rgba(30,11,66,.38); }
+.cz-die i { position: absolute; width: 9.5px; height: 9.5px; border-radius: 50%; }
+.cz-die i:nth-child(1) { left: 9px; top: 9px; } .cz-die i:nth-child(2) { right: 9px; top: 9px; } .cz-die i:nth-child(3) { left: 50%; top: 50%; margin: -4.75px; }
+.cz-die i:nth-child(4) { left: 9px; bottom: 9px; } .cz-die i:nth-child(5) { right: 9px; bottom: 9px; }
 .cz-pawn { width: 44px; height: 50px; display: block; filter: drop-shadow(0 4px 4px #0004); }
 
 /* frames round any avatar: home chip, cards, friends list, game bars */
