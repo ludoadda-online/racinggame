@@ -1805,8 +1805,9 @@ select, option, optgroup { font-family: inherit; }
 /* a photo in any avatar spot fills it, round */
 img.av-ph { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
 
-/* ---------- v121: modern & optimized profile + tournament history ---------- */
-.profile-sheet.pf54 { position: relative; padding: 0; gap: 0; display: flex; flex-direction: column; overflow: hidden; max-height: min(90dvh, 760px); }
+/* ---------- v123: tight edge-to-edge profile margins + tournament history ---------- */
+#ov-profile { padding: 10px 8px; padding-bottom: calc(10px + var(--safe-b, 0px)); }
+.profile-sheet.pf54 { position: relative; width: min(410px, 100%); border-width: 2.5px; border-radius: 24px; padding: 0; gap: 0; display: flex; flex-direction: column; overflow: hidden; max-height: min(92dvh, 780px); }
 .profile-sheet.pf54.in { animation: pfIn .36s var(--spring, cubic-bezier(.3,1.5,.5,1)) both; }
 @keyframes pfIn { from { opacity: 0; transform: translateY(14px) scale(.97); } }
 .pf-hero { position: relative; flex: none; padding: 12px 16px 14px; display: flex; flex-direction: column; align-items: center; gap: 7px; overflow: hidden;
@@ -1849,7 +1850,7 @@ img.av-ph { width: 100%; height: 100%; object-fit: cover; border-radius: inherit
 }
 #ov-profile .sheet button.pf-pchip.ghost { color: #fecdd3; background: rgba(190,18,60,.36); border-color: rgba(253,164,175,.4); }
 #ov-profile .sheet button.pf-pchip:active { transform: scale(.96); }
-.pf-tabs { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 14px; background: #ede8fb; border-bottom: 1px solid #dfd6f7; }
+.pf-tabs { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 8px; background: #ede8fb; border-bottom: 1px solid #dfd6f7; }
 #ov-profile .sheet .pf-tabs button {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; border-radius: 12px; font-size: 13px; font-weight: 800; white-space: nowrap;
   color: #4c3d75; background: #fff; border: 1px solid #ded5f6; box-shadow: 0 2px 0 #d8cef3; transition: transform .12s;
@@ -1859,8 +1860,12 @@ img.av-ph { width: 100%; height: 100%; object-fit: cover; border-radius: inherit
 }
 .pf-tab-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; font-size: 11px; font-weight: 900; background: #fbbf24; color: #3b1c00; }
 .pf-tabs button.on .pf-tab-badge { background: #fde047; color: #2e1065; }
-.pf-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px; }
-.pf-pane { display: flex; flex-direction: column; gap: 10px; }
+.pf-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 9px 10px; scrollbar-width: thin; scrollbar-color: #a78bfa88 transparent; }
+.pf-body::-webkit-scrollbar { width: 4px; }
+.pf-body::-webkit-scrollbar-track { background: transparent; }
+.pf-body::-webkit-scrollbar-thumb { background: #a78bfa88; border-radius: 99px; }
+.pf-body:has(#pf-pane-tournaments:not(.hidden)) { padding: 0; background: #11092a; scrollbar-color: #fbbf2477 #11092a; }
+.pf-pane { display: flex; flex-direction: column; gap: 9px; }
 .profile-sheet.pf54 .pf-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 0; }
 .profile-sheet.pf54 .pf-stats > span { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 2px 8px; border-radius: 14px; background: linear-gradient(180deg, #ffffff, #f2eefc); box-shadow: inset 0 0 0 1px #e2daf7, 0 3px 0 #e2daf7; animation: popin .45s var(--spring) both; animation-delay: var(--d); }
 .pf-stats i { font-style: normal; font-size: 18px; line-height: 1.1; }
@@ -1888,15 +1893,17 @@ html.rtl #ov-profile .sheet button.pf-mitem { text-align: right; }
 .pf-mi-arr { font-size: 20px; font-weight: 900; color: #fde68a; line-height: 1; flex: none; }
 .pf-cc { background: #fff; border: 1px solid #e2daf7; border-radius: 14px; padding: 6px 10px; box-shadow: 0 2px 0 #e6dff8; }
 .pf-tr-shell {
+  min-height: 100%;
   background: radial-gradient(circle at 50% 0%, #3a197c 0%, #1c0f42 46%, #11092a 100%);
-  border: 2px solid #fbbf24aa; border-radius: 20px; padding: 11px; display: flex; flex-direction: column; gap: 10px; color: #fff;
-  box-shadow: 0 8px 24px -10px #140836aa, inset 0 1px 0 #ffffff24;
+  border: 0; border-radius: 0; padding: 8px 7px 10px; display: flex; flex-direction: column; gap: 8px; color: #fff;
 }
-.pf-tr-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
-.pf-tr-kpi { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 4px; border-radius: 13px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); text-align: center; }
+.pf-tr-shell .v100-list { gap: 9px; }
+.pf-tr-shell .v100-card { padding: 11px 10px; border-width: 1.5px; border-radius: 15px; gap: 7px; }
+.pf-tr-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pf-tr-kpi { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 4px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); text-align: center; }
 .pf-tr-kpi b { font-size: 15px; font-weight: 900; color: #fde047; line-height: 1.15; }
 .pf-tr-kpi small { font-size: 10.5px; font-weight: 700; color: #cbd5e1; }
-.pf-foot { flex: none; padding: 8px 14px 12px; background: linear-gradient(180deg, transparent, #efeafd 30%); border-top: 1px solid #e4dcf8; }
+.pf-foot { flex: none; padding: 7px 9px 9px; background: linear-gradient(180deg, transparent, #efeafd 30%); border-top: 1px solid #e4dcf8; }
 .pf-foot .primary { width: 100%; margin: 0 !important; padding: 11px !important; }
 .v100-hist-bar { display: flex; justify-content: center; margin-top: 4px; }
 #ov-tournaments .sheet.v100-sheet .v100-btn.hist-go {
