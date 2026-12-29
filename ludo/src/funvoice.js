@@ -82,7 +82,7 @@ function nextFromDeck(lk, total) {
   return d.pop();
 }
 
-export function setFunLang(l) { if (PACK[l] && l !== lang) { lang = l; bufs.clear(); loading.clear(); } }
+export function setFunLang(l) { if (PACK[l] && l !== lang) { lang = l; _preDone = false; bufs.clear(); loading.clear(); } }
 
 // which language and moment actually has takes: Hindi falls back to Urdu, which sounds the same when spoken
 function find(ev) {
@@ -162,16 +162,29 @@ export async function sayMeme(key, { prio = 85, cool = 14000, chance = 1, late =
   return { ev: key, words };
 }
 
-/** Fetch this language's lines in the background (a game is about to start). */
+/** Smart lazy idle preload: fetches only core starter/action clips gently so initial load stays superfast! */
+let _preDone = false;
 export function preload() {
-  if (!on()) return;
-  const list = [];
-  const langs = lang === 'hi' ? ['hi', 'ur'] : [lang];
-  for (const L of langs) for (const [e, takes] of Object.entries(PACK[L] || {})) takes.forEach((_, i) => list.push(url(L, e, i)));
-  if (lang === 'bn') for (const k of Object.keys(BN_MEMES)) list.push(memeUrl(k));
-  let k = 0;
-  const next = () => { if (k < list.length) load(list[k++]).then(next); };
-  for (let n = 0; n < 4; n++) next();
+  if (!on() || _preDone) return;
+  _preDone = true;
+  const run = () => {
+    if (!on()) return;
+    const list = [];
+    const langs = lang === 'hi' ? ['hi', 'ur'] : [lang];
+    const core = ['start', 'six', 'capture', 'captured', 'win', 'lose'];
+    for (const L of langs) {
+      for (const e of core) {
+        const arr = PACK[L] && PACK[L][e];
+        if (arr && arr.length) list.push(url(L, e, 0));
+      }
+    }
+    if (lang === 'bn') list.push(memeUrl('meme_start'), memeUrl('meme_capture'), memeUrl('meme_captured'));
+    let k = 0;
+    const next = () => { if (k < list.length) load(list[k++]).then(next); };
+    for (let n = 0; n < 2; n++) next();
+  };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 2500 });
+  else setTimeout(run, 1400);
 }
 
 const on = () => settings.funVoice !== false && settings.sfxOn;

@@ -3712,6 +3712,135 @@ body.has-banner .board-wrap { width: min(100%, calc(100dvh - 248px - var(--banne
   #ov-chat .ch-msg p, #ov-wchat .ch-msg p { font-size: 13.5px; padding: 7px 11px; }
 }
 
+/* ============ v141: Universal AdMob-Safe Layout + Smooth Scrolling on EVERY Screen & Overlay ============ */
+/* 1. Every screen sits cleanly BELOW the AdMob top banner + status bar & scrolls smoothly */
+body.has-banner .screen,
+body.has-banner #scr-home,
+body.has-banner #scr-online,
+body.has-banner #scr-setup,
+body.has-banner #scr-lobby,
+body.has-banner #scr-game,
+body.has-banner #scr-rules {
+  padding-top: calc(var(--banner-h, 60px) + 14px + var(--safe-t, 0px)) !important;
+  padding-bottom: calc(14px + var(--safe-b, 0px));
+}
+.screen { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+#scr-rules { overflow-y: auto !important; }
+#scr-rules .rules { flex: none; max-height: none; }
+
+/* 2. Every overlay (including high-specificity ID overrides #ov-profile, #ov-chat, #ov-wchat, #ov-shop, #ov-photo)
+   strictly clears the AdMob banner and constrains height to the exact visible viewport! */
+.overlay {
+  box-sizing: border-box;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+body.has-banner .overlay,
+body.has-banner #ov-profile,
+body.has-banner #ov-shop,
+body.has-banner #ov-match,
+body.has-banner #ov-chat,
+body.has-banner #ov-wchat,
+body.has-banner #ov-photo,
+body.has-banner #ov-closet,
+body.has-banner #ov-pcard,
+body.has-banner #ov-tournaments,
+body.has-banner #ov-challenges,
+body.has-banner #ov-settings,
+body.has-banner #ov-friends,
+body.has-banner #ov-notes,
+body.has-banner #ov-entry,
+body.has-banner #ov-gift,
+body.has-banner #ov-chal,
+body.has-banner #ov-update {
+  padding-top: calc(var(--banner-h, 60px) + 12px + var(--safe-t, 0px)) !important;
+  padding-bottom: calc(12px + var(--safe-b, 0px)) !important;
+  overflow-y: auto;
+}
+/* Sheets never escape above the banner or below the screen; scroll smoothly inside when tall */
+.overlay > .sheet {
+  box-sizing: border-box;
+  max-height: 100%;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.overlay > .sheet:has(> h3:first-child) {
+  margin-top: 14px;
+  max-height: calc(100% - 14px);
+}
+#ov-profile .profile-sheet.pf54 {
+  max-height: 100% !important;
+  height: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+#ov-profile .pf-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+#ov-chat .chat-sheet,
+#ov-wchat .chat-sheet {
+  height: min(100%, 580px) !important;
+  max-height: 100% !important;
+}
+#ov-photo .photo-sheet {
+  max-height: calc(100% - 14px) !important;
+  overflow-y: auto !important;
+  gap: 8px;
+  padding: 14px 16px;
+}
+#ov-photo .ph-stage {
+  width: min(260px, 68vw, 38dvh) !important;
+  height: min(260px, 68vw, 38dvh) !important;
+  margin: 0 auto;
+  flex: none;
+}
+#ov-photo .ph-rule { font-size: 12px; line-height: 1.38; }
+#ov-pcard .pcard-sheet,
+#ov-closet .closet-sheet,
+#ov-tournaments .sheet,
+#ov-challenges .sheet,
+#ov-settings .sheet,
+#ov-friends .sheet,
+#ov-notes .sheet,
+#ov-entry .sheet,
+#ov-gift .sheet,
+#ov-chal .sheet,
+#ov-update .sheet {
+  max-height: 100% !important;
+  overflow-y: auto;
+}
+#ov-tournaments .sheet, #ov-closet .closet-sheet, #ov-shop .shop-sheet, #ov-profile .profile-sheet.pf54 {
+  overflow-y: hidden; /* internal list body handles smooth scrolling cleanly */
+}
+
+/* 3. Compact profile hero on short phones / when AdMob banner shrinks viewport height */
+@media (max-height: 700px) {
+  #ov-profile .pf-hero { padding: 8px 14px 9px; gap: 5px; }
+  #ov-profile .pf-ring { width: 66px; height: 66px; padding: 3px; }
+  #ov-profile .pf-av { font-size: 36px; }
+  #ov-profile .sheet button.pf-cam { width: 26px; height: 26px; font-size: 13px; }
+  #ov-profile .pf-hero #in-name { font-size: 16px; padding: 4px 28px 4px 12px; }
+  #ov-profile .pf-lv { padding: 4px 9px; font-size: 11px; }
+  #ov-profile .sheet button.pf-pchip { padding: 4px 10px; font-size: 11.5px; }
+  #ov-profile .pf-tabs { padding: 5px 7px; }
+  #ov-profile .sheet .pf-tabs button { padding: 6px 8px; font-size: 12.5px; }
+  #ov-profile .pf-foot { padding: 7px 10px; }
+}
+body.has-banner #ov-profile .pf-hero { padding: 8px 14px 9px; gap: 5px; }
+body.has-banner #ov-profile .pf-ring { width: 66px; height: 66px; padding: 3px; }
+body.has-banner #ov-profile .pf-av { font-size: 36px; }
+body.has-banner #ov-profile .sheet button.pf-cam { width: 26px; height: 26px; font-size: 13px; }
+
+/* 4. Smooth touch scrolling on all inner scroll panes */
+.pf-body, .ch-list, .shop-grid, .tr-list, .v100-list, .list, .rows, .cz-grid {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
 
 
 
