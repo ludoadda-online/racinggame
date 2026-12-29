@@ -1149,11 +1149,22 @@ function renderLobby(lb) {
   const arena = $('#ko-arena-card');
   if (arena) {
     if (isKo && ACTIVE_TM) {
-      const rName = ACTIVE_TM.round ? koRoundName(ACTIVE_TM.round, ACTIVE_TM.max_round || ACTIVE_TM.round) : 'নকআউট 1v1';
+      const mMode = ACTIVE_TM.match_mode || '1v1';
+      const gTxt = ACTIVE_TM.group_name ? `গ্রুপ ${ACTIVE_TM.group_name} · ` : '';
+      const rName = ACTIVE_TM.stage === 'group'
+        ? `গ্রুপ ${ACTIVE_TM.group_name || ''}`
+        : (ACTIVE_TM.round ? koRoundName(ACTIVE_TM.round, ACTIVE_TM.max_round || ACTIVE_TM.round) : (TR_MD_MAP[mMode] || 'নকআউট'));
+      const ruleParts = [TR_MD_MAP[mMode] || mMode];
+      if (ACTIVE_TM.variant === 'quick') ruleParts.push('দ্রুত লুডু');
+      if (ACTIVE_TM.win_rule === 'kill1') ruleParts.push('১ কাটায় জয়');
+      if (ACTIVE_TM.win_rule === 'home1') ruleParts.push('১ ঘরে জয়');
+      const subTxt = mMode === '1v1'
+        ? `⚔️ ${esc(PROFILE.name || 'তুমি')} বনাম ${esc(ACTIVE_TM.opponent?.name || 'প্রতিপক্ষ')} · AI অনুমোদিত নয়`
+        : `${esc(gTxt)}${esc(ruleParts.join(' · '))} · AI অনুমোদিত নয়`;
       arena.classList.remove('hidden');
-      arena.innerHTML = `<div class="ko-arena-top"><span class="ko-arena-badge">${rName}${ACTIVE_TM.slot ? ` · #${bn(ACTIVE_TM.slot)}` : ''}</span><span class="ko-arena-prize">🏆 পুরস্কার: ${bn(ACTIVE_TM.prize_pool || 0)} কয়েন</span></div>
+      arena.innerHTML = `<div class="ko-arena-top"><span class="ko-arena-badge">${esc(rName)}${ACTIVE_TM.slot ? ` · #${bn(ACTIVE_TM.slot)}` : ''}</span><span class="ko-arena-prize">🏆 পুরস্কার: ${bn(ACTIVE_TM.prize_pool || 0)} কয়েন</span></div>
         <div class="ko-arena-title">${esc(ACTIVE_TM.title || 'টুর্নামেন্ট')}</div>
-        <div class="ko-arena-sub">⚔️ ${esc(PROFILE.name || 'তুমি')} বনাম ${esc(ACTIVE_TM.opponent?.name || 'প্রতিপক্ষ')} · AI অনুমোদিত নয়</div>
+        <div class="ko-arena-sub">${subTxt}</div>
         <div class="ko-wait-box hidden" id="ko-wait-box"></div>`;
     } else {
       arena.classList.add('hidden');
@@ -2015,7 +2026,7 @@ function fmtClock(ms) {
 function pickLiveKo(items) {
   const meId = cloud.uid || '';
   for (const t of (items || [])) {
-    if (t.format !== 'knockout' || t.status !== 'live') continue;
+    if ((t.format !== 'knockout' && t.format !== 'worldcup') || t.status !== 'live') continue;
     const ms = Array.isArray(t.matches) ? t.matches : [];
     const hit = ms.find(m => m.is_mine && (m.status === 'checkin' || m.status === 'playing'));
     if (hit) {
@@ -2055,17 +2066,19 @@ function koLobbyTick(lb) {
   const startBtn = $('#btn-start');
   const hint = $('#lobby-hint');
 
+  const mMode = ACTIVE_TM?.match_mode || '1v1';
+  const allWord = mMode === '1v1' ? 'দুজনেই' : 'সবাই';
   if (left > 0) {
     clearKoAutoStart();
     if (waitBox) {
       waitBox.classList.remove('hidden', 'is-go');
       waitBox.innerHTML = `<div class="ko-wait-main"><span>🕒 ম্যাচ শুরু হতে বাকি:</span><b class="ko-wait-cd" data-no-tr>${fmtClock(left)}</b></div>
-        <div class="ko-wait-sub">${open === 0 ? '✓ দুজনেই রুমে আছ — সময়ের আগেই শুরু হবে না' : 'নির্ধারিত সময় হলেই খেলা শুরু হবে'}</div>`;
+        <div class="ko-wait-sub">${open === 0 ? `✓ ${allWord} রুমে আছ — সময়ের আগেই শুরু হবে না` : 'নির্ধারিত সময় হলেই খেলা শুরু হবে'}</div>`;
     }
     if (startBtn) { startBtn.classList.toggle('hidden', !isHost); startBtn.disabled = true; }
     if (hint) hint.textContent = open
       ? `⏳ প্রতিপক্ষ ${oppNm} আসছে — সময়ের আগে খেলা শুরু হবে না।`
-      : '✓ দুজনেই রুমে আছ! সময় শেষ হলেই অটো খেলা শুরু হবে।';
+      : `✓ ${allWord} রুমে আছ! সময় শেষ হলেই অটো খেলা শুরু হবে।`;
     return;
   }
 
@@ -2073,18 +2086,20 @@ function koLobbyTick(lb) {
     clearKoAutoStart();
     if (waitBox) {
       waitBox.classList.remove('hidden', 'is-go');
-      waitBox.innerHTML = `<div class="ko-wait-main"><span>⏳ প্রতিপক্ষ ${esc(oppNm)} আসছে…</span></div>
-        <div class="ko-wait-sub">দুজনেই রুমে ঢুকলে অটো খেলা শুরু হবে</div>`;
+      waitBox.innerHTML = `<div class="ko-wait-main"><span>⏳ ${mMode === '1v1' ? `প্রতিপক্ষ ${esc(oppNm)} আসছে…` : `বাকি ${bn(open)} জন খেলোয়াড় আসছে…`}</span></div>
+        <div class="ko-wait-sub">${allWord} রুমে ঢুকলে অটো খেলা শুরু হবে</div>`;
     }
     if (startBtn) { startBtn.classList.toggle('hidden', !isHost); startBtn.disabled = true; }
-    if (hint) hint.textContent = `⏳ প্রতিপক্ষ ${oppNm} রুমে ঢুকলেই অটো খেলা শুরু হবে।`;
+    if (hint) hint.textContent = mMode === '1v1'
+      ? `⏳ প্রতিপক্ষ ${oppNm} রুমে ঢুকলেই অটো খেলা শুরু হবে।`
+      : `⏳ বাকি ${bn(open)} জন রুমে ঢুকলেই অটো খেলা শুরু হবে।`;
     return;
   }
 
   if (waitBox) {
     waitBox.classList.remove('hidden');
     waitBox.classList.add('is-go');
-    waitBox.innerHTML = `<div class="ko-wait-main"><span>⚡ দুজনেই রুমে প্রস্তুত! অটো খেলা শুরু হচ্ছে…</span></div>`;
+    waitBox.innerHTML = `<div class="ko-wait-main"><span>⚡ ${allWord} রুমে প্রস্তুত! অটো খেলা শুরু হচ্ছে…</span></div>`;
   }
   if (startBtn) { startBtn.classList.toggle('hidden', !isHost); startBtn.disabled = !isHost; }
   if (hint) hint.textContent = '⚡ সবাই রুমে চলে এসেছে! অটো খেলা শুরু হচ্ছে…';
@@ -2227,7 +2242,7 @@ function notifyTrStarted(t) {
   toast(`🔥 "${t.title}" টুর্নামেন্ট শুরু হয়েছে!`);
   const trOpen = !$('#ov-tournaments')?.classList.contains('hidden');
   if (curScreen === 'home' && !trOpen && !document.body.classList.contains('ov-open')) {
-    const body = t.format === 'knockout'
+    const body = (t.format === 'knockout' || t.format === 'worldcup')
       ? `🔥 "${t.title}" টুর্নামেন্ট শুরু হয়েছে! তোমার প্রথম ম্যাচ ও গ্রুপ প্রস্তুত।`
       : `🔥 "${t.title}" টুর্নামেন্ট এখন লাইভ! অনলাইনে খেলে পয়েন্ট জমাও।`;
     message(body, () => openTournaments());
@@ -4896,8 +4911,8 @@ function trCountdown(t, nowMs) {
 function trPlayNow(mode) {
   overlay('tournaments', false);
   show('online');
-  if (mode === '1v1' || mode === '4p') {
-    const b = $(`#seg-online-mode button[data-v="${mode}"]`);
+  if (mode === '1v1' || mode === '2v2' || mode === '3p' || mode === '4p') {
+    const b = $(`#seg-online-mode button[data-mode="${mode}"]`);
     if (b) b.click();
   }
   toast('অনলাইন ম্যাচ খেললেই টুর্নামেন্ট পয়েন্ট যোগ হবে!');
@@ -4906,10 +4921,14 @@ function setTourneyDot(on) {
   const d = $('#tr-live-dot');
   if (d) d.classList.toggle('hidden', !on);
 }
-// ---------- v107: Knockout Bracket state & helpers ----------
-let ACTIVE_TM = null, LAST_TM = null; // { id, room_code, title, round, slot, max_round, prize_pool, round_timer, opponent }
-const KO_TAB = {}; // tournament_id -> 'my' | 'br'
+// ---------- v107 / v131: Knockout & All-Mode World Cup state & helpers ----------
+let ACTIVE_TM = null, LAST_TM = null;
+let TR_MODE_FILT = 'all';
+const KO_TAB = {}; // tournament_id -> 'my' | 'grp' | 'br'
 const KO_ST = { pending: 'অপেক্ষায়', checkin: 'চেক-ইন', playing: 'চলছে', done: 'শেষ', walkover: 'Walkover', bye: 'BYE', double_no_show: 'No-Show' };
+const TR_MD_MAP = { any: 'যেকোনো মোড', '1v1': '১v১', '2v2': '২v২ টিম', '3p': '৩ জন', '4p': '৪ জন' };
+const TR_VAR_MAP = { classic: 'ক্লাসিক', quick: 'দ্রুত লুডু' };
+const TR_WIN_MAP = { classic: '', kill1: '১ কাটায় জয়', home1: '১ ঘরে জয়' };
 function koRoundName(round, total) {
   if (round === -1) return '🥉 ৩য় স্থান';
   const left = total - round;
@@ -4929,10 +4948,21 @@ async function enterKnockoutMatch(matchId, btn) {
       return;
     }
     if (res.server_now) _srvOffset = new Date(res.server_now).getTime() - Date.now();
+    const mMode = ['1v1', '2v2', '3p', '4p'].includes(res.match_mode) ? res.match_mode : '1v1';
+    const mVar = res.variant === 'quick' ? 'quick' : 'classic';
+    const mWin = (res.win_rule === 'kill1' || res.win_rule === 'home1') ? res.win_rule : 'classic';
     ACTIVE_TM = {
       id: res.match_id,
       room_code: res.room_code,
       title: res.tournament_title || '',
+      format: res.format || 'knockout',
+      stage: res.stage || 'knockout',
+      group_name: res.group_name || null,
+      match_mode: mMode,
+      variant: mVar,
+      win_rule: mWin,
+      seats: Array.isArray(res.seats) ? res.seats : [],
+      my_team: res.my_team ?? null,
       prize_pool: res.prize_pool || 0,
       round: res.round || 1,
       slot: res.slot || 1,
@@ -4957,10 +4987,10 @@ async function enterKnockoutMatch(matchId, btn) {
     const waitFuture = koLeftMs() > 0;
     if (res.role === 'host') {
       onlineEntry = 0;
-      onlineWin = 'classic';
-      roomVariant = 'classic';
+      onlineWin = mWin;
+      roomVariant = mVar;
       toast(waitFuture ? `⏳ টুর্নামেন্ট রুম ${res.room_code} তৈরি! নির্ধারিত সময়ে অটো শুরু হবে।` : `✓ টুর্নামেন্ট রুম ${res.room_code} তৈরি! প্রতিপক্ষ আসছে…`);
-      startHost('1v1', null, res.room_code);
+      startHost(mMode, null, res.room_code);
     } else {
       toast(waitFuture ? `⏳ টুর্নামেন্ট রুমে ঢুকেছ! সময় হলেই অটো শুরু হবে।` : `✓ প্রতিপক্ষ ${res.opponent?.name || ''}-এর টুর্নামেন্ট রুমে ঢুকছ…`);
       startClient(res.room_code);
@@ -5027,15 +5057,60 @@ function fmtMatchTime(iso, loc) {
     return new Date(iso).toLocaleString(loc || 'bn-BD', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
   } catch { return ''; }
 }
+function renderMatchSeatsHtml(m, isCompact = false) {
+  const mode = m.match_mode || '1v1';
+  const seats = Array.isArray(m.seats) ? m.seats : [];
+  if (mode === '1v1' || !seats.length) {
+    if (isCompact) {
+      return `<div class="ko-m-p${m.winner_uid && m.winner_uid === m.p1_uid ? ' win' : ''}"><span>${esc(m.p1_name || 'TBD')}</span>${m.winner_uid && m.winner_uid === m.p1_uid ? '<span>🏆</span>' : ''}</div>
+        <div class="ko-m-p${m.winner_uid && m.winner_uid === m.p2_uid ? ' win' : ''}"><span>${esc(m.p2_name || (m.status === 'bye' ? 'BYE' : 'TBD'))}</span>${m.winner_uid && m.winner_uid === m.p2_uid ? '<span>🏆</span>' : ''}</div>`;
+    }
+    return `<div class="ko-vs-row">
+      <div class="ko-pl"><i>${esc(m.p1_avatar || '😎')}</i><b>${esc(m.p1_name || 'TBD')}${m.p1_ready ? ' ✓' : ''}</b></div>
+      <span class="ko-vs">VS</span>
+      <div class="ko-pl"><i>${esc(m.p2_avatar || '👤')}</i><b>${esc(m.p2_name || (m.status === 'bye' ? 'BYE' : 'TBD'))}${m.p2_ready ? ' ✓' : ''}</b></div>
+    </div>`;
+  }
+  if (mode === '2v2') {
+    const t0 = seats.filter(s => s.team === 0);
+    const t1 = seats.filter(s => s.team === 1);
+    const chip = (s, cls) => `<div class="ko-seat-chip ${cls}${m.winner_team !== null && m.winner_team !== undefined && m.winner_team === s.team ? ' win' : ''}"><span class="nm">${esc(s.name || 'TBD')}${s.ready ? ' ✓' : ''}</span>${m.winner_team === s.team ? '<span>🏆</span>' : ''}</div>`;
+    return `<div class="ko-team-lbl">🔴 টিম A</div><div class="ko-pod-seats">${t0.map(s => chip(s, 't0')).join('') || '<div class="ko-seat-chip t0"><span class="nm">TBD</span></div>'}</div>
+      <div class="ko-team-lbl">🔵 টিম B</div><div class="ko-pod-seats">${t1.map(s => chip(s, 't1')).join('') || '<div class="ko-seat-chip t1"><span class="nm">TBD</span></div>'}</div>`;
+  }
+  return `<div class="ko-pod-seats">${seats.map(s => `<div class="ko-seat-chip${m.winner_uid && m.winner_uid === s.uid ? ' win' : ''}"><span class="nm">${esc(s.name || 'TBD')}${s.ready ? ' ✓' : ''}</span>${m.winner_uid && m.winner_uid === s.uid ? '<span>🏆</span>' : ''}</div>`).join('')}</div>`;
+}
+function renderWcStandingsHtml(t) {
+  const gs = Array.isArray(t.standings) ? t.standings : [];
+  if (!gs.length) return `<div class="ko-note">শুরুর সময় হলেই অটো গ্রুপ A, B, C... তৈরি হবে।</div>`;
+  const meId = cloud.uid || '';
+  return `<div class="wc-groups">${gs.map(g => `<div class="wc-grp-card">
+    <div class="wc-grp-h"><span>গ্রুপ ${esc(g.group_name)}</span><span>টপ-${bn(t.advance_per_group || 2)} নকআউটে</span></div>
+    <table class="wc-tbl"><thead><tr><th>#</th><th class="nm">খেলোয়াড়</th><th>ম্যাচ</th><th>জয়</th><th>পয়েন্ট</th></tr></thead><tbody>
+      ${(g.rows || []).map(r => `<tr class="${r.qualified ? 'q' : ''}${r.user_id === meId ? ' mine' : ''}">
+        <td class="pos">${bn(r.pos)}</td>
+        <td class="nm">${esc(r.name || 'Player')}${r.qualified ? ' ✓' : ''}</td>
+        <td>${bn(r.played || 0)}</td>
+        <td>${bn(r.wins || 0)}</td>
+        <td class="pts">${bn(r.points || 0)}</td>
+      </tr>`).join('')}
+    </tbody></table>
+  </div>`).join('')}</div>`;
+}
 function renderKnockoutCard(t, nowMs, ST, endTxt, tt, joinBtn) {
   const me = t.my_entry;
+  const isWC = t.format === 'worldcup';
+  const mode = t.mode || '1v1';
   const ms = Array.isArray(t.matches) ? t.matches : [];
-  const maxR = ms.reduce((a, m) => m.round > a ? m.round : a, 1);
+  const koMs = isWC ? ms.filter(m => m.stage !== 'group') : ms;
+  const grpMs = isWC ? ms.filter(m => m.stage === 'group') : [];
+  const maxR = koMs.reduce((a, m) => m.round > a ? m.round : a, 1);
   const myM = ms.find(m => m.is_mine && (m.status === 'checkin' || m.status === 'playing'))
            || ms.find(m => m.is_mine && m.status === 'pending')
            || ms.filter(m => m.is_mine).slice(-1)[0]
            || null;
-  const tab = KO_TAB[t.id] || (t.status === 'live' && ms.length ? 'my' : 'br');
+  const defaultTab = isWC ? (t.status === 'live' && myM ? 'my' : (t.standings && t.standings.length ? 'grp' : 'br')) : (t.status === 'live' && ms.length ? 'my' : 'br');
+  const tab = KO_TAB[t.id] || defaultTab;
   const splitArr = Array.isArray(t.prize_split) ? t.prize_split : [50, 30, 20];
   const splitTxt = splitArr.slice(0, 3).map((p, i) => `${['🥇', '🥈', '🥉'][i]} ${bn(p)}%`).join(' · ');
   const loc = V103_LOC[getLang()] || 'en-US';
@@ -5043,7 +5118,7 @@ function renderKnockoutCard(t, nowMs, ST, endTxt, tt, joinBtn) {
 
   let myHtml = '';
   if (myM) {
-    const rName = koRoundName(myM.round, maxR);
+    const rName = myM.stage === 'group' ? `গ্রুপ ${myM.group_name || ''}` : koRoundName(myM.round, maxR);
     const canEnter = myM.status === 'checkin' || myM.status === 'playing';
     const cEnd = myM.checkin_ends_at ? new Date(myM.checkin_ends_at).getTime() : 0;
     const mStart = myM.starts_at ? new Date(myM.starts_at).getTime() : 0;
@@ -5055,58 +5130,75 @@ function renderKnockoutCard(t, nowMs, ST, endTxt, tt, joinBtn) {
       : myM.status === 'pending' ? (mStart > nowMs ? `শুরু: ${cdSpan(mStart)}` : 'প্রতিপক্ষের অপেক্ষায়')
       : (myM.winner_uid ? (myM.winner_uid === (cloud.uid || '') ? '🎉 তুমি জিতেছ!' : 'এই রাউন্ডে বাদ') : (KO_ST[myM.status] || myM.status));
     myHtml = `<div class="ko-my">
-      <div class="ko-my-h"><span>${rName} · #${bn(myM.slot)}</span><span>${timer}</span></div>
+      <div class="ko-my-h"><span>${esc(rName)} · #${bn(myM.slot)}</span><span>${timer}</span></div>
       ${sTxt ? `<div class="ko-m-time"><span>🕒 <span data-no-tr>${esc(sTxt)}</span></span>${mEnd ? `<span>→ <span data-no-tr>${esc(fmtMatchTime(myM.ends_at, loc))}</span></span>` : ''}</div>` : ''}
-      <div class="ko-vs-row">
-        <div class="ko-pl"><i>${esc(myM.p1_avatar || '😎')}</i><b>${esc(myM.p1_name || 'TBD')}${myM.p1_ready ? ' ✓' : ''}</b></div>
-        <span class="ko-vs">VS</span>
-        <div class="ko-pl"><i>${esc(myM.p2_avatar || '👤')}</i><b>${esc(myM.p2_name || (myM.status === 'bye' ? 'BYE' : 'TBD'))}${myM.p2_ready ? ' ✓' : ''}</b></div>
-      </div>
+      ${renderMatchSeatsHtml(myM, false)}
       ${canEnter ? `<button class="v100-btn play" style="width:100%" data-ko-enter="${esc(myM.id)}">▶ ম্যাচে ঢোকো (${esc(myM.room_code || '')})</button>
-        <div class="ko-note">${myM.status === 'checkin' && mStart > nowMs ? 'এখনই রুমে ঢুকে অপেক্ষা করো — নির্ধারিত সময়ে দুজন থাকলে অটো শুরু হবে।' : `${bn(t.checkin_minutes || 5)} মিনিটের মধ্যে না ঢুকলে প্রতিপক্ষ Walkover জয় পাবে।`}</div>` : ''}
+        <div class="ko-note">${myM.status === 'checkin' && mStart > nowMs ? 'এখনই রুমে ঢুকে অপেক্ষা করো — নির্ধারিত সময়ে সবাই থাকলে অটো শুরু হবে।' : `${bn(t.checkin_minutes || 5)} মিনিটের মধ্যে না ঢুকলে প্রতিপক্ষ Walkover জয় পাবে।`}</div>` : ''}
     </div>`;
   } else if (t.status === 'live') {
     myHtml = `<div class="ko-note">${me ? 'তোমার পরের ম্যাচের অপেক্ষা…' : 'গ্রুপ লক হয়ে গেছে — লাইভ ম্যাচ দেখো!'}</div>`;
   }
 
-  // Group bracket matches by round + build Round Timetable strip
-  const rounds = [...new Set(ms.map(m => m.round))].sort((a, b) => (a === -1 ? 99 : a) - (b === -1 ? 99 : b));
+  // Group Stage match cards + Knockout Bracket
+  const buildMatchCard = m => {
+    const cEnd = m.checkin_ends_at ? new Date(m.checkin_ends_at).getTime() : 0;
+    const mStart = m.starts_at ? new Date(m.starts_at).getTime() : 0;
+    const mEnd = m.ends_at ? new Date(m.ends_at).getTime() : 0;
+    const sTxt = fmtMatchTime(m.starts_at, loc);
+    let tRow = '';
+    if (m.status === 'checkin' && cEnd > nowMs) tRow = `<div class="ko-m-time"><span>⏰ ${cdSpan(cEnd)}</span><span data-no-tr>${esc(sTxt)}</span></div>`;
+    else if (m.status === 'playing') tRow = (koRoundTimerOn(t) && mEnd > nowMs) ? `<div class="ko-m-time"><span>⏱️ ${cdSpan(mEnd)}</span><span data-no-tr>${esc(sTxt)}</span></div>` : `<div class="ko-m-time"><span>⚔️ খেলা চলছে</span>${sTxt ? `<span data-no-tr>${esc(sTxt)}</span>` : ''}</div>`;
+    else if (m.status === 'pending' && sTxt) tRow = `<div class="ko-m-time"><span>🕒 <span data-no-tr>${esc(sTxt)}</span></span>${mStart > nowMs ? cdSpan(mStart) : ''}</div>`;
+    else if (sTxt) tRow = `<div class="ko-m-time"><span>🕒 <span data-no-tr>${esc(sTxt)}</span></span></div>`;
+    return `<div class="ko-m${m.is_mine ? ' mine' : ''}">
+      <div class="ko-m-top"><span>#${bn(m.slot)}${m.group_name ? ` · গ্রুপ ${esc(m.group_name)}` : ''}</span><span class="ko-m-st ${esc(m.status)}">${KO_ST[m.status] || m.status}</span></div>
+      ${tRow}
+      ${renderMatchSeatsHtml(m, true)}
+    </div>`;
+  };
+
+  const rounds = [...new Set(koMs.map(m => m.round))].sort((a, b) => (a === -1 ? 99 : a) - (b === -1 ? 99 : b));
   const schedItems = rounds.map(r => {
-    const first = ms.find(m => m.round === r && m.starts_at);
+    const first = koMs.find(m => m.round === r && m.starts_at);
     return first ? `<span>${koRoundName(r, maxR)}: <b data-no-tr>${esc(fmtMatchTime(first.starts_at, loc))}</b></span>` : '';
   }).filter(Boolean).join(' · ');
-  const brHtml = ms.length ? `${schedItems ? `<div class="ko-sched">📅 ${schedItems}</div>` : ''}<div class="ko-tree">${rounds.map(r => {
-    const rList = ms.filter(m => m.round === r);
-    return `<div class="ko-col"><div class="ko-col-h">${koRoundName(r, maxR)}</div>${rList.map(m => {
-      const cEnd = m.checkin_ends_at ? new Date(m.checkin_ends_at).getTime() : 0;
-      const mStart = m.starts_at ? new Date(m.starts_at).getTime() : 0;
-      const mEnd = m.ends_at ? new Date(m.ends_at).getTime() : 0;
-      const sTxt = fmtMatchTime(m.starts_at, loc);
-      let tRow = '';
-      if (m.status === 'checkin' && cEnd > nowMs) tRow = `<div class="ko-m-time"><span>⏰ ${cdSpan(cEnd)}</span><span data-no-tr>${esc(sTxt)}</span></div>`;
-      else if (m.status === 'playing') tRow = (koRoundTimerOn(t) && mEnd > nowMs) ? `<div class="ko-m-time"><span>⏱️ ${cdSpan(mEnd)}</span><span data-no-tr>${esc(sTxt)}</span></div>` : `<div class="ko-m-time"><span>⚔️ খেলা চলছে</span>${sTxt ? `<span data-no-tr>${esc(sTxt)}</span>` : ''}</div>`;
-      else if (m.status === 'pending' && sTxt) tRow = `<div class="ko-m-time"><span>🕒 <span data-no-tr>${esc(sTxt)}</span></span>${mStart > nowMs ? cdSpan(mStart) : ''}</div>`;
-      else if (sTxt) tRow = `<div class="ko-m-time"><span>🕒 <span data-no-tr>${esc(sTxt)}</span></span></div>`;
-      return `
-      <div class="ko-m${m.is_mine ? ' mine' : ''}">
-        <div class="ko-m-top"><span>#${bn(m.slot)}</span><span class="ko-m-st ${esc(m.status)}">${KO_ST[m.status] || m.status}</span></div>
-        ${tRow}
-        <div class="ko-m-p${m.winner_uid && m.winner_uid === m.p1_uid ? ' win' : ''}"><span>${esc(m.p1_name || 'TBD')}</span>${m.winner_uid && m.winner_uid === m.p1_uid ? '<span>🏆</span>' : ''}</div>
-        <div class="ko-m-p${m.winner_uid && m.winner_uid === m.p2_uid ? ' win' : ''}"><span>${esc(m.p2_name || (m.status === 'bye' ? 'BYE' : 'TBD'))}</span>${m.winner_uid && m.winner_uid === m.p2_uid ? '<span>🏆</span>' : ''}</div>
-      </div>`;
-    }).join('')}</div>`;
-  }).join('')}</div>` : `<div class="ko-note">শুরুর সময় হলেই অটো শাফল করে A vs B গ্রুপ তৈরি হবে।</div>`;
+  const brHtml = koMs.length
+    ? `${schedItems ? `<div class="ko-sched">📅 ${schedItems}</div>` : ''}<div class="ko-tree">${rounds.map(r => {
+        const rList = koMs.filter(m => m.round === r);
+        return `<div class="ko-col"><div class="ko-col-h">${koRoundName(r, maxR)}</div>${rList.map(buildMatchCard).join('')}</div>`;
+      }).join('')}</div>`
+    : (isWC && grpMs.length
+      ? `<div class="ko-note">গ্রুপ পর্ব শেষ হলেই টপ-${bn(t.advance_per_group || 2)} নিয়ে নকআউট ব্র্যাকেট অটো তৈরি হবে!</div>`
+      : `<div class="ko-note">শুরুর সময় হলেই অটো শাফল করে গ্রুপ তৈরি হবে।</div>`);
+
+  const grpHtml = `${renderWcStandingsHtml(t)}${grpMs.length ? `<div class="ko-tree" style="margin-top:8px">${[...new Set(grpMs.map(m => m.group_name || 'A'))].sort().map(gn => `<div class="ko-col"><div class="ko-col-h">গ্রুপ ${esc(gn)} ম্যাচ</div>${grpMs.filter(m => (m.group_name || 'A') === gn).map(buildMatchCard).join('')}</div>`).join('')}</div>` : ''}`;
 
   const meBar = (t.status === 'ended' && me)
     ? `<div class="v105-me"><span>${me.prize_won > 0 ? `🎉 তুমি #${bn(me.rank)} হয়েছ!` : `টুর্নামেন্ট শেষ`}</span><b>${me.prize_won > 0 ? `+${bn(me.prize_won)} কয়েন` : ''}</b></div>`
-    : '';
+    : (t.status === 'live' && me && me.group_name ? `<div class="v105-me"><span>গ্রুপ ${esc(me.group_name)} · ${bn(me.group_points || 0)} পয়েন্ট</span><b>${bn(me.wins || 0)} জয়</b></div>` : '');
+
+  const ruleChips = [];
+  if (t.variant === 'quick') ruleChips.push(`<span class="v105-mode v131-rule">⚡ দ্রুত লুডু</span>`);
+  if (t.win_rule === 'kill1') ruleChips.push(`<span class="v105-mode v131-rule">💥 ১ কাটায় জয়</span>`);
+  if (t.win_rule === 'home1') ruleChips.push(`<span class="v105-mode v131-rule">🏠 ১ ঘরে জয়</span>`);
+
+  const tabsHtml = isWC
+    ? `<div class="ko-tabs">
+        <button data-kt="${esc(t.id)}" data-kv="my" class="${tab === 'my' ? 'on' : ''}">⚔️ আমার ম্যাচ</button>
+        <button data-kt="${esc(t.id)}" data-kv="grp" class="${tab === 'grp' ? 'on' : ''}">📊 গ্রুপ টেবিল</button>
+        <button data-kt="${esc(t.id)}" data-kv="br" class="${tab === 'br' ? 'on' : ''}">🏆 নকআউট</button>
+      </div>${tab === 'my' ? myHtml : tab === 'grp' ? grpHtml : brHtml}`
+    : (ms.length
+      ? `<div class="ko-tabs"><button data-kt="${esc(t.id)}" data-kv="my" class="${tab === 'my' ? 'on' : ''}">⚔️ আমার ম্যাচ</button><button data-kt="${esc(t.id)}" data-kv="br" class="${tab === 'br' ? 'on' : ''}">🏆 গ্রুপ</button></div>${tab === 'my' ? myHtml : brHtml}`
+      : brHtml);
 
   return `<div class="v100-card${t.status === 'live' ? ' is-live' : t.status === 'ended' ? ' is-ended' : ''}" data-ko-card="${esc(t.id)}">
     <div class="v100-row"><b class="v100-th">${ico3d(tt.id, 'ico3d-tt')}<span class="v100-tt">${esc(tt.text)}</span></b><span class="v100-pill is-${esc(t.status)}"><span>${ST[t.status] || esc(t.status)}</span></span></div>
-    <div class="v105-chips"><span class="v105-mode ko-fmt">⚔️ নকআউট · 1v1</span><span class="v105-mode">${t.round_minutes > 0 ? `${bn(t.round_minutes)} মিঃ/রাউন্ড` : '⚔️ হার-জিৎ পর্যন্ত'}</span><span class="v105-split">${splitTxt}</span></div>
-    <div class="v100-meta"><span class="v100-m">${ico3d('coin')} পুরস্কার: <b>${bn(t.prize_pool)} কয়েন</b></span><span class="v100-m">${ico3d('ticket')} এন্ট্রি: <b>${t.entry_fee > 0 ? bn(t.entry_fee) : 'ফ্রি'}</b></span><span class="v100-m">${ico3d('users')} ${bn(t.joined_count)}/${bn(t.bracket_size || t.max_players)}</span></div>
+    <div class="v105-chips"><span class="v105-mode ${isWC ? 'wc-fmt' : 'ko-fmt'}">${isWC ? '🌍 বিশ্বকাপ' : '⚔️ নকআউট'} · ${TR_MD_MAP[mode] || esc(mode)}</span>${ruleChips.join('')}<span class="v105-mode">${t.round_minutes > 0 ? `${bn(t.round_minutes)} মিঃ/রাউন্ড` : '⚔️ হার-জিৎ পর্যন্ত'}</span><span class="v105-split">${splitTxt}</span></div>
+    <div class="v100-meta"><span class="v100-m">${ico3d('coin')} পুরস্কার: <b>${bn(t.prize_pool)} কয়েন</b></span><span class="v100-m">${ico3d('ticket')} এন্ট্রি: <b>${t.entry_fee > 0 ? bn(t.entry_fee) : 'ফ্রি'}</b></span><span class="v100-m">${ico3d('users')} ${bn(t.joined_count)}/${bn(t.max_players || t.bracket_size)}</span></div>
     ${meBar}
-    ${ms.length ? `<div class="ko-tabs"><button data-kt="${esc(t.id)}" data-kv="my" class="${tab === 'my' ? 'on' : ''}">⚔️ আমার ম্যাচ</button><button data-kt="${esc(t.id)}" data-kv="br" class="${tab === 'br' ? 'on' : ''}">🏆 গ্রুপ</button></div>${tab === 'my' ? myHtml : brHtml}` : brHtml}
+    ${tabsHtml}
     ${t.status === 'open' ? `<div class="v100-row"><small class="v100-time v100-m">${ico3d('clock')} <span>${trCountdown(t, nowMs)}</span></small>${joinBtn}</div><small class="v100-time" style="opacity:.85;margin-top:-2px"><span class="v100-el">শুরু হবে:</span> <span data-no-tr>${esc(fmtMatchTime(t.starts_at, V103_LOC[getLang()] || 'en-US'))}</span></small>` : `<small class="v100-time" style="opacity:.8">${ico3d('clock')} <span class="v100-el">${t.status === 'ended' ? 'শেষ হয়েছে:' : 'শেষ হবে:'}</span> <span data-no-tr>${esc(endTxt)}</span></small>`}
   </div>`;
 }
@@ -5152,7 +5244,6 @@ async function openChallenges() {
 }
 
 const TR_ST_MAP = { live: 'লাইভ', open: 'খোলা', ended: 'শেষ', cancelled: 'বাতিল' };
-const TR_MD_MAP = { any: 'যেকোনো মোড', '1v1': '1v1', '4p': '4P' };
 function buildTournamentCardHtml(t, nowMs) {
   const loc = V103_LOC[getLang()] || 'en-US';
   const me = t.my_entry;
@@ -5162,7 +5253,7 @@ function buildTournamentCardHtml(t, nowMs) {
   const endTxt = new Date(t.ends_at).toLocaleString(loc, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   const startTxt = new Date(t.starts_at).toLocaleString(loc, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   const tt = splitTourneyTitle(t.title);
-  if (t.format === 'knockout') {
+  if (t.format === 'knockout' || t.format === 'worldcup') {
     const koJoin = me
       ? (canLeave ? `<button class="v100-btn out" data-leave="${esc(t.id)}">বের হও</button>`
         : t.status === 'cancelled' ? `<span class="v100-pill is-ended">বাতিল</span>`
@@ -5230,15 +5321,33 @@ function wireTournamentCards(box, onTabRedraw) {
     } catch (e) { message(cloudErr(e)); btn.disabled = false; }
   });
 }
+let _lastTrResp = null;
 function renderTrList(r) {
+  _lastTrResp = r;
   const box = $('#tr-list');
   if (!box) return;
+  const fBar = $('#tr-mode-filter');
+  if (fBar && !fBar.dataset.wired) {
+    fBar.dataset.wired = '1';
+    fBar.querySelectorAll('button').forEach(btn => btn.onclick = () => {
+      sfx.click();
+      TR_MODE_FILT = btn.dataset.tf || 'all';
+      fBar.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === btn));
+      if (_lastTrResp) renderTrList(_lastTrResp);
+    });
+  }
   if (!r || r.on === false) { box.innerHTML = '<p class="v100-empty">টুর্নামেন্ট এখন বন্ধ আছে।</p>'; return; }
-  const items = (r.items || []).filter(t => t.status !== 'ended');
+  const activeItems = (r.items || []).filter(t => t.status !== 'ended');
+  const items = activeItems.filter(t => {
+    if (TR_MODE_FILT === 'all') return true;
+    if (TR_MODE_FILT === 'worldcup') return t.format === 'worldcup';
+    return t.mode === TR_MODE_FILT;
+  });
   const histN = (r.history_count | 0) || (PF_HIST && PF_HIST.summary ? (PF_HIST.summary.total | 0) : 0);
   const histBtn = `<div class="v100-hist-bar"><button type="button" class="v100-btn hist-go" id="btn-tr-to-hist">🏆 আমার টুর্নামেন্ট ইতিহাস দেখো${histN > 0 ? ` (${bn(histN)})` : ''}</button></div>`;
   if (!items.length) {
-    box.innerHTML = `<p class="v100-empty">এখন কোনো চলমান টুর্নামেন্ট নেই।</p>${histBtn}`;
+    const emptyMsg = activeItems.length ? 'এই মোডে এখন কোনো টুর্নামেন্ট নেই।' : 'এখন কোনো চলমান টুর্নামেন্ট নেই।';
+    box.innerHTML = `<p class="v100-empty">${emptyMsg}</p>${histBtn}`;
     const hb = $('#btn-tr-to-hist');
     if (hb) hb.onclick = () => { sfx.click(); overlay('tournaments', false); openProfile('tournaments'); };
     return;

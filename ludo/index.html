@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap">
-<link rel="stylesheet" href="style.css?v=130">
+<link rel="stylesheet" href="style.css?v=131">
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" focusable="false">
@@ -767,6 +767,14 @@
           <li><b>৪. পুরস্কার:</b> সময় শেষ হলে অটো টপ-৩ কয়েন ও নোটিফিকেশন পাবে।</li>
         </ul>
       </details>
+      <div class="tr-mode-filter" id="tr-mode-filter" role="tablist" aria-label="টুর্নামেন্ট মোড">
+        <button type="button" data-tf="all" class="on">সব</button>
+        <button type="button" data-tf="worldcup">🌍 বিশ্বকাপ</button>
+        <button type="button" data-tf="1v1">⚔️ ১v১</button>
+        <button type="button" data-tf="2v2">🤝 ২v২</button>
+        <button type="button" data-tf="3p">🔥 ৩ জন</button>
+        <button type="button" data-tf="4p">👑 ৪ জন</button>
+      </div>
       <div class="v100-list tr-cards-wrap" id="tr-list"></div>
     </div>
   </div>
@@ -785,6 +793,6 @@
   <div class="netbar hidden" id="netbar"></div>
 </div>
 <script src="vendor/peerjs.min.js"></script>
-<script type="module" src="src/app.js?v=130"></script>
+<script type="module" src="src/app.js?v=131"></script>
 </body>
 </html>
