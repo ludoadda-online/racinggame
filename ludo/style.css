@@ -1517,9 +1517,10 @@ body:has(#scr-home:not(.hidden)) .netbar { bottom: calc(92px + var(--safe-b)); }
 .cz-pack { font-size: 19px; line-height: 1.15; text-align: center; letter-spacing: 2px; }
 
 /* the entry buttons in the shop and the profile */
-.cz-open { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 4px 0 10px; padding: 11px 12px; border-radius: 16px; font-weight: 800; color: #fff;
-  background: linear-gradient(135deg, #ff5fa2, #8b5cf6 55%, #4f8cff); box-shadow: 0 8px 18px -10px #8b5cf6, inset 0 1px 0 #ffffff55; border: 0; }
-.cz-open small { font-weight: 600; opacity: .85; font-size: 11.5px; }
+.sheet button.cz-open:not(.primary) { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 4px 0 10px; padding: 11px 12px; border-radius: 16px; font-weight: 800; color: #fff;
+  background: linear-gradient(135deg, #ff5fa2, #8b5cf6 55%, #4f8cff); box-shadow: 0 5px 0 #4c1d95, 0 8px 18px -10px #8b5cf6, inset 0 1px 0 #ffffff55; border: 0; }
+.sheet button.cz-open:not(.primary):active { transform: translateY(2px); box-shadow: 0 2px 0 #4c1d95; }
+.cz-open small { font-weight: 700; color: #f5f3ff; opacity: .95; font-size: 11.5px; }
 
 /* the dress-up room */
 .closet-sheet { position: relative; max-height: min(92vh, 760px); display: flex; flex-direction: column; padding-top: 16px; }
@@ -2009,6 +2010,7 @@ html.rtl #ov-profile .sheet button.pf-mitem { text-align: right; }
 .cheer-sheet .pc-x { position: absolute; right: 10px; top: 10px; width: 34px; height: 34px; padding: 0; border-radius: 50%; margin: 0; }
 .cheer-lines { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cheer-lines button { margin: 0; padding: 11px 10px; font-size: 14.5px; font-weight: 800; border-radius: 14px; color: #3b3352; background: linear-gradient(170deg, #fff, #f1edfc); border: 1px solid #e2dbf6; box-shadow: 0 3px 0 #dcd3f3; }
+.cheer-lines button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .cheer-sheet .fine { margin: 0; font-size: 12px; }
 #ov-cheer { place-items: end center; padding: 10px 10px max(10px, var(--safe-b)); }
 #ov-wchat .wc-note { margin: 0; font-size: 12px; font-weight: 700; color: #6b6580; text-align: center; flex: none; }

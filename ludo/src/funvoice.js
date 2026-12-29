@@ -1,8 +1,8 @@
 // v60: the recorded fun lines. Each game moment has a few takes per language (src/voicepack.js);
 // one is picked at random, never the same take twice in a row. Only one line plays at a time,
 // lines keep a gap between them, and an important moment (a win, a capture) can cut in over a small one.
-import { PACK, WORDS } from './voicepack.js?v=123';
-import { audioCtx, bus, settings } from './audio.js?v=123';
+import { PACK, WORDS } from './voicepack.js?v=124';
+import { audioCtx, bus, settings } from './audio.js?v=124';
 
 // a moment with no take in this language uses the closest one
 const FALLBACK = { one_left: 'home', comeback: 'win', six_streak: 'six', good_move: 'capture', hurry_2: 'hurry_1' };
@@ -16,7 +16,7 @@ const PRIO = {
 // the least time between two lines of the same moment, so nothing gets repeated over and over
 const COOL = {
   six: 14000, six_streak: 20000, no_six: 25000, token_out: 30000, safe: 22000, danger: 25000, threat: 25000,
-  mistake: 40000, brag: 45000, need: 12000, near_win: 40000, hurry_1: 30000, hurry_2: 30000, home: 8000,
+  mistake: 40000, brag: 22000, need: 12000, near_win: 40000, hurry_1: 30000, hurry_2: 30000, home: 8000,
 };
 const GAP = 2200;   // quiet time after a line before a small one may play
 // v75: each AI at the table speaks the same recordings in its own voice, changed only a little so it stays
@@ -115,7 +115,7 @@ export async function sayTake(L, e, i) {
  * Say the line for this moment, maybe. chance: how often it is said at all; a line too late to fit
  * the moment (still loading after `late` ms) is dropped instead of playing out of place.
  */
-export async function say(ev, { chance = 1, late = 700, cool, onPlay, voice = 0 } = {}) {
+export async function say(ev, { chance = 1, late = 700, cool, onPlay, voice = 0, take = null } = {}) {
   if (window.__fvsure) chance = 1;   // tests only
   if (!on() || Math.random() > chance) return false;
   const f = find(ev);
@@ -130,9 +130,9 @@ export async function say(ev, { chance = 1, late = 700, cool, onPlay, voice = 0 
   if (now >= busyUntil && now - endAt < GAP && p < 80) return false;
   if (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking) { if (p < 80) return false; try { speechSynthesis.cancel(); } catch {} }
   const takes = PACK[L][e];
-  let i = Math.floor(Math.random() * takes.length);
+  let i = (take != null && take >= 0 && take < takes.length) ? take : Math.floor(Math.random() * takes.length);
   const lk = L + '/' + e;
-  if (takes.length > 1 && i === lastTake[lk]) i = (i + 1 + Math.floor(Math.random() * (takes.length - 1))) % takes.length;
+  if (take == null && takes.length > 1 && i === lastTake[lk]) i = (i + 1 + Math.floor(Math.random() * (takes.length - 1))) % takes.length;
   lastAt[ck] = now;   // counted even if it ends up too late, so a missed moment isn't said later
   const t0 = performance.now();
   const buf = await load(url(L, e, i));

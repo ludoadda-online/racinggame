@@ -1,27 +1,27 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=123';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=123';
-import { Board, PAL } from './board.js?v=123';
-import { sfx, sound, setSound } from './sound.js?v=123';
-import { chooseMove } from './bot.js?v=123';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=123';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=123';
-import { music } from './music.js?v=123';
-import { VoiceHost, VoiceClient } from './voice.js?v=123';
-import { cloud } from './cloud.js?v=123';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=123';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=123';
-import * as FV from './funvoice.js?v=123';
-import { CONFIG } from './config.js?v=123';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=123';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=123';
-import { fillAbout } from './about.js?v=123';
-import { probe, Door } from './match.js?v=123';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=123';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=123';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=123';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=123';
-import { webPush } from './webpush.js?v=123';
+import * as R from './rules.js?v=124';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=124';
+import { Board, PAL } from './board.js?v=124';
+import { sfx, sound, setSound } from './sound.js?v=124';
+import { chooseMove } from './bot.js?v=124';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=124';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=124';
+import { music } from './music.js?v=124';
+import { VoiceHost, VoiceClient } from './voice.js?v=124';
+import { cloud } from './cloud.js?v=124';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=124';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=124';
+import * as FV from './funvoice.js?v=124';
+import { CONFIG } from './config.js?v=124';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=124';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=124';
+import { fillAbout } from './about.js?v=124';
+import { probe, Door } from './match.js?v=124';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=124';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=124';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=124';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=124';
+import { webPush } from './webpush.js?v=124';
 
 const $ = s => document.querySelector(s);
 // 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
@@ -373,8 +373,14 @@ const FUN = {
     if (st.seq <= 1) setTimeout(() => { const s = stateOf() || st; const b = this.pick(this.bots(s)); if (b) this.say(s, b, 'start', { chance: 0.8, late: 1500 }); }, 1100);
   },
   roll(st, e) {
-    if (!this.live() || e.type === 'threeSixes') return;
+    if (!this.live()) return;
     const c = e.color;
+    if (e.type === 'threeSixes') {
+      const bots = this.bots(st).filter(b => b !== c);
+      const spk = bots.length ? this.pick(bots) : (!this.bots(st).length ? c : null);
+      if (spk) this.say(st, spk, 'brag', { take: getLang() === 'bn' ? 2 : null, chance: 0.9, cool: 10000 });
+      return;
+    }
     if (this.isBot(st, c)) {
       // the AI's own roll
       if (e.dice === 6) { this.noSix[c] = 0; this.say(st, c, st.sixes >= 2 ? 'six_streak' : 'six', { chance: st.sixes >= 2 ? 1 : 0.6 }); return; }
@@ -383,8 +389,20 @@ const FUN = {
         if (n >= 3 && n % 3 === 0) this.say(st, c, 'no_six');
       }
     } else if (this.isHuman(st, c) && e.dice === 6 && st.sixes >= 2) {
-      // you roll six after six: an AI tells you not to get too excited
-      this.say(st, this.pick(this.bots(st)), 'brag', { chance: 0.45 });
+      // back-to-back sixes: an AI (or online opponent drama reaction) tells them not to get too dramatic
+      const bots = this.bots(st);
+      if (bots.length) this.say(st, this.pick(bots), 'brag', { chance: 0.65 });
+      else if (!mySeats().includes(st.colors.indexOf(c))) this.say(st, c, 'brag', { chance: 0.45 });
+    }
+  },
+  thrown(st, fromIdx, toIdx) {
+    if (!this.live()) return;
+    const toC = st.colors[toIdx];
+    const bnTake = getLang() === 'bn' ? 2 : null;
+    if (toC && this.isBot(st, toC)) {
+      this.say(st, toC, 'brag', { take: bnTake, chance: 0.75, cool: 14000 });
+    } else if (!this.bots(st).length && toC && !mySeats().includes(fromIdx) && mySeats().includes(toIdx)) {
+      this.say(st, st.colors[fromIdx] || toC, 'brag', { take: bnTake, chance: 0.7, cool: 14000 });
     }
   },
   capture(st, e) {
@@ -1012,6 +1030,7 @@ const game = {
     if (!st) return;
     const av = i => { const c = st.colors[i]; return c ? this.bar(c)?.querySelector('.av') : null; };
     playThrow(av(msg.from), av(msg.to), msg.item);
+    FUN.thrown(st, msg.from, msg.to);
   },
 
   emoji(msg) {

@@ -7,7 +7,7 @@
 // Ludo is a game of mistakes: nobody watching may tell a player which piece to move. So the cheer
 // lines are plain encouragement, there is no way to point at a piece, and the watchers' chat stays
 // among the watchers.
-import { cleanChat, CHAT_GAP, CHAT_BURST } from './chat.js?v=123';
+import { cleanChat, CHAT_GAP, CHAT_BURST } from './chat.js?v=124';
 
 export const WATCH_MAX = 20;               // watchers at one game
 export const CHEER_GAP = 6000;             // ms between two cheers from one watcher
@@ -30,6 +30,8 @@ export const CHEERS = [
     take: { ar: ['no_six', 2], bn: ['no_six', 2], en: ['no_six', 2], hi: ['ur', 'no_six', 3], ur: ['no_six', 3] } },
   { bn: 'লুডু খেলো, টেনশন নিও না!', en: "It's just a game, bro!", hi: 'खेल है भाई, टेंशन मत लो!', ur: 'کھیل ہے بھائی، ٹینشن مت لو!', ar: 'إنها مجرد لودو، لا تقلق!',
     take: { ar: ['lose', 3], bn: ['lose', 3], en: ['lose', 3], hi: ['lose', 0] } },
+  { bn: 'নাটক কম করো, প্রিয়!', en: "Don't get too excited!", hi: 'ज्यादा उछलो मत!', ur: 'زیادہ اچھلو مت!', ar: 'لا تفرح كثيرًا!',
+    take: { ar: ['brag', 0], bn: ['brag', 2], en: ['brag', 0], hi: ['brag', 0], ur: ['brag', 0] } },
 ];
 export function cheerText(id, lang) { const c = CHEERS[id]; return c ? c[lang] || c.bn : ''; }
 /** [lang, event, take] of the recorded line for this cheer, or null (then only the words show) */
