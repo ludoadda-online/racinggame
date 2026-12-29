@@ -2795,3 +2795,17 @@ body.has-banner.ingame .ko-float { top: calc(var(--banner-h, 60px) + 56px + var(
   box-shadow: inset 0 0 0 1.5px rgba(253,224,71,.62);
 }
 
+/* v116: Live & Upcoming Scheduled Tournament Home Banners */
+.ko-float.is-live-tr {
+  background: linear-gradient(135deg, rgba(16,185,129,.95), rgba(6,95,70,.97));
+  border-color: #6ee7b7;
+}
+.ko-float.is-live-tr .ko-f-dot { background: #fde047; }
+.ko-float.is-live-tr .ko-f-cd { color: #fef08a; }
+.ko-float.is-up {
+  background: linear-gradient(135deg, rgba(109,40,217,.94), rgba(49,16,104,.96));
+  border-color: #c4b5fd;
+}
+.ko-float.is-up .ko-f-dot { background: #38bdf8; }
+
+

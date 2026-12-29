@@ -1256,6 +1256,12 @@ export default {
   "পরের রাউন্ডে এগিয়ে গেছ — গ্রুপে সময় ও প্রতিপক্ষ দেখো": "Advanced to next round — check group for schedule",
   "চূড়ান্ত ফলাফল ও প্রাইজ আপডেট গ্রুপে দেখো": "Check group for standings & prize updates",
   "⚔️ খেলা চলছে": "⚔️ Match Live",
+  "লাইভ!": "LIVE!",
+  "খেলো": "Play",
+  "দেখো": "View",
+  "শুরু:": "Starts:",
+  "শুরু হবে:": "Starts at:",
+  "শুরু হচ্ছে…": "Starting…",
   "🔔 টুর্নামেন্ট ও অফার নোটিফিকেশন চালু হয়েছে!": "🔔 Tournament & offer alerts enabled!",
   "ব্রাউজার নোটিফিকেশন বন্ধ আছে। অ্যাড্রেস বারের লক/সেটিংস আইকন থেকে Allow করে আবার চেষ্টা করো।": "Browser notifications are blocked. Allow them from the address bar lock/settings icon and try again.",
 };
@@ -1370,4 +1376,7 @@ export const rules = [
   [/^চেক-ইন বাকি: (.+)$/g, "Check-in left: $1"],
   [/^([০-৯\d]+) মিনিটের মধ্যে না ঢুকলে প্রতিপক্ষ Walkover জয় পাবে।$/g, "If absent for $1 min, opponent wins by Walkover."],
   [/^রাউন্ড ([০-৯\d]+)$/g, "Round $1"],
+  [/^🔥 "(.+)" টুর্নামেন্ট শুরু হয়েছে!$/g, '🔥 "$1" tournament has started!'],
+  [/^🔥 "(.+)" টুর্নামেন্ট শুরু হয়েছে! তোমার প্রথম ম্যাচ ও গ্রুপ প্রস্তুত।$/g, '🔥 "$1" tournament started! Your first match & group are ready.'],
+  [/^🔥 "(.+)" টুর্নামেন্ট এখন লাইভ! অনলাইনে খেলে পয়েন্ট জমাও।$/g, '🔥 "$1" tournament is now LIVE! Play online to earn points.'],
 ];
