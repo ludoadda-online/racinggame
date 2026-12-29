@@ -2635,6 +2635,17 @@ body.has-banner.ingame .ko-float { top: calc(var(--banner-h, 60px) + 56px + var(
 .ko-arena-prize { font-size: 12px; font-weight: 800; color: #fde047; }
 .ko-arena-title { font-size: 16px; font-weight: 900; color: #fff; line-height: 1.25; }
 .ko-arena-sub { font-size: 11.5px; color: #cbd5e1; }
+.ko-wait-box {
+  margin-top: 4px; padding: 8px 10px; border-radius: 12px;
+  background: rgba(15, 23, 42, .65); border: 1px solid rgba(56, 189, 248, .4);
+  display: flex; flex-direction: column; gap: 2px; align-items: center;
+}
+.ko-wait-box.is-go {
+  background: rgba(16, 185, 129, .18); border-color: rgba(52, 211, 153, .65);
+}
+.ko-wait-main { font-size: 13px; font-weight: 800; color: #e0f2fe; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.ko-wait-cd { font-size: 16px; font-weight: 900; color: #fde047; font-variant-numeric: tabular-nums; letter-spacing: .5px; }
+.ko-wait-sub { font-size: 11px; color: #cbd5e1; }
 #scr-lobby.ko-mode .seat.open { cursor: default; border-color: rgba(251,191,36,.45); background: rgba(255,255,255,.06); }
 #scr-lobby.ko-mode .seat.open .nm { color: #fde68a; }
 

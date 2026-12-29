@@ -1,27 +1,27 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=118';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=118';
-import { Board, PAL } from './board.js?v=118';
-import { sfx, sound, setSound } from './sound.js?v=118';
-import { chooseMove } from './bot.js?v=118';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=118';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=118';
-import { music } from './music.js?v=118';
-import { VoiceHost, VoiceClient } from './voice.js?v=118';
-import { cloud } from './cloud.js?v=118';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=118';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=118';
-import * as FV from './funvoice.js?v=118';
-import { CONFIG } from './config.js?v=118';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=118';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=118';
-import { fillAbout } from './about.js?v=118';
-import { probe, Door } from './match.js?v=118';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=118';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=118';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=118';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=118';
-import { webPush } from './webpush.js?v=118';
+import * as R from './rules.js?v=119';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=119';
+import { Board, PAL } from './board.js?v=119';
+import { sfx, sound, setSound } from './sound.js?v=119';
+import { chooseMove } from './bot.js?v=119';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=119';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=119';
+import { music } from './music.js?v=119';
+import { VoiceHost, VoiceClient } from './voice.js?v=119';
+import { cloud } from './cloud.js?v=119';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=119';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=119';
+import * as FV from './funvoice.js?v=119';
+import { CONFIG } from './config.js?v=119';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=119';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=119';
+import { fillAbout } from './about.js?v=119';
+import { probe, Door } from './match.js?v=119';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=119';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=119';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=119';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=119';
+import { webPush } from './webpush.js?v=119';
 
 const $ = s => document.querySelector(s);
 // 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
@@ -303,6 +303,7 @@ function sendEmoji(e) {
 }
 
 function endSession() {
+  clearKoAutoStart();
   closeHub();
   if (!S) return;
   if (S.kind === 'host' && cloud.ready) cloud.roomEnd(S.code);
@@ -1129,7 +1130,8 @@ function renderLobby(lb) {
       arena.classList.remove('hidden');
       arena.innerHTML = `<div class="ko-arena-top"><span class="ko-arena-badge">${rName}${ACTIVE_TM.slot ? ` · #${bn(ACTIVE_TM.slot)}` : ''}</span><span class="ko-arena-prize">🏆 পুরস্কার: ${bn(ACTIVE_TM.prize_pool || 0)} কয়েন</span></div>
         <div class="ko-arena-title">${esc(ACTIVE_TM.title || 'টুর্নামেন্ট')}</div>
-        <div class="ko-arena-sub">⚔️ ${esc(PROFILE.name || 'তুমি')} বনাম ${esc(ACTIVE_TM.opponent?.name || 'প্রতিপক্ষ')} · AI অনুমোদিত নয়</div>`;
+        <div class="ko-arena-sub">⚔️ ${esc(PROFILE.name || 'তুমি')} বনাম ${esc(ACTIVE_TM.opponent?.name || 'প্রতিপক্ষ')} · AI অনুমোদিত নয়</div>
+        <div class="ko-wait-box hidden" id="ko-wait-box"></div>`;
     } else {
       arena.classList.add('hidden');
       arena.innerHTML = '';
@@ -1161,14 +1163,17 @@ function renderLobby(lb) {
     if (isHost) { if (s.kind === 'open') { if (aiOn() && !(lb.entry > 0)) S.host.setSeatKind(i, 'bot'); } else if (s.kind === 'bot') S.host.setSeatKind(i, 'open'); }
     else if (s.kind === 'open' && !watching()) S.client.sit(i);
   });
-  $('#btn-start').classList.toggle('hidden', !isHost);
-  $('#btn-start').disabled = open > 0;
-  const modeTxt = MODE_HINT[lb.mode] || '';
-  $('#lobby-hint').textContent = isKo
-    ? (open ? `⏳ প্রতিপক্ষ ${oppNm} রুমে ঢোকার সাথে সাথে "খেলা শুরু" চাপো।` : '✓ দুজনেই প্রস্তুত! এখন "খেলা শুরু" চাপো।')
-    : isHost
+  if (isKo) {
+    koLobbyTick(lb);
+  } else {
+    clearKoAutoStart();
+    $('#btn-start').classList.toggle('hidden', !isHost);
+    $('#btn-start').disabled = open > 0;
+    const modeTxt = MODE_HINT[lb.mode] || '';
+    $('#lobby-hint').textContent = isHost
       ? (open ? `${modeTxt} বন্ধুদের কোড বা লিংক পাঠাও।${aiOn() && !(lb.entry > 0) ? ' খালি ঘরে AI খেলোয়াড়ও বসাতে পারো।' : ''}` : `${modeTxt} সবাই তৈরি, শুরু করো!`)
       : watching() ? 'তুমি দেখছ। খেলা শুরু হলে বোর্ড দেখা যাবে।' : `${modeTxt} হোস্ট খেলা শুরু করবে।`;
+  }
   if (watching() || isKo) $('#btn-share2').classList.add('hidden');
   const le = $('#lobby-entry');
   le.classList.toggle('hidden', isKo || !(lb.entry > 0));
@@ -1992,7 +1997,7 @@ function pickLiveKo(items) {
     const hit = ms.find(m => m.is_mine && (m.status === 'checkin' || m.status === 'playing'));
     if (hit) {
       const oppName = hit.p1_uid === meId ? (hit.p2_name || '') : (hit.p1_name || '');
-      return { id: hit.id, tid: t.id, title: t.title, status: hit.status, room_code: hit.room_code, opp: oppName || 'প্রতিপক্ষ', checkin_ends_at: hit.checkin_ends_at, ends_at: hit.ends_at, round_timer: !!t.round_timer };
+      return { id: hit.id, tid: t.id, title: t.title, status: hit.status, room_code: hit.room_code, opp: oppName || 'প্রতিপক্ষ', starts_at: hit.starts_at, checkin_ends_at: hit.checkin_ends_at, ends_at: hit.ends_at, round_timer: !!t.round_timer };
     }
   }
   return null;
@@ -2005,6 +2010,70 @@ function pickBannerTr(items, status) {
 }
 function isKoRoom() {
   return !!(ACTIVE_TM && S && S.code && String(S.code).toUpperCase() === String(ACTIVE_TM.room_code || '').toUpperCase());
+}
+let _koAutoStartT = null;
+function clearKoAutoStart() {
+  if (_koAutoStartT) { clearTimeout(_koAutoStartT); _koAutoStartT = null; }
+}
+function koLeftMs() {
+  if (!ACTIVE_TM || !ACTIVE_TM.starts_at) return 0;
+  const s = new Date(ACTIVE_TM.starts_at).getTime();
+  return Number.isFinite(s) ? (s - (Date.now() + _srvOffset)) : 0;
+}
+function koLobbyTick(lb) {
+  if (!isKoRoom() || stateOf()) { clearKoAutoStart(); return; }
+  lb = lb || lobbyOf();
+  if (!lb) return;
+  const isHost = S.kind === 'host';
+  const open = lb.seats.filter(s => s.kind === 'open').length;
+  const oppNm = ACTIVE_TM?.opponent?.name || 'প্রতিপক্ষ';
+  const left = koLeftMs();
+  const waitBox = $('#ko-wait-box');
+  const startBtn = $('#btn-start');
+  const hint = $('#lobby-hint');
+
+  if (left > 0) {
+    clearKoAutoStart();
+    if (waitBox) {
+      waitBox.classList.remove('hidden', 'is-go');
+      waitBox.innerHTML = `<div class="ko-wait-main"><span>🕒 ম্যাচ শুরু হতে বাকি:</span><b class="ko-wait-cd" data-no-tr>${fmtClock(left)}</b></div>
+        <div class="ko-wait-sub">${open === 0 ? '✓ দুজনেই রুমে আছ — সময়ের আগেই শুরু হবে না' : 'নির্ধারিত সময় হলেই খেলা শুরু হবে'}</div>`;
+    }
+    if (startBtn) { startBtn.classList.toggle('hidden', !isHost); startBtn.disabled = true; }
+    if (hint) hint.textContent = open
+      ? `⏳ প্রতিপক্ষ ${oppNm} আসছে — সময়ের আগে খেলা শুরু হবে না।`
+      : '✓ দুজনেই রুমে আছ! সময় শেষ হলেই অটো খেলা শুরু হবে।';
+    return;
+  }
+
+  if (open > 0) {
+    clearKoAutoStart();
+    if (waitBox) {
+      waitBox.classList.remove('hidden', 'is-go');
+      waitBox.innerHTML = `<div class="ko-wait-main"><span>⏳ প্রতিপক্ষ ${esc(oppNm)} আসছে…</span></div>
+        <div class="ko-wait-sub">দুজনেই রুমে ঢুকলে অটো খেলা শুরু হবে</div>`;
+    }
+    if (startBtn) { startBtn.classList.toggle('hidden', !isHost); startBtn.disabled = true; }
+    if (hint) hint.textContent = `⏳ প্রতিপক্ষ ${oppNm} রুমে ঢুকলেই অটো খেলা শুরু হবে।`;
+    return;
+  }
+
+  if (waitBox) {
+    waitBox.classList.remove('hidden');
+    waitBox.classList.add('is-go');
+    waitBox.innerHTML = `<div class="ko-wait-main"><span>⚡ দুজনেই রুমে প্রস্তুত! অটো খেলা শুরু হচ্ছে…</span></div>`;
+  }
+  if (startBtn) { startBtn.classList.toggle('hidden', !isHost); startBtn.disabled = !isHost; }
+  if (hint) hint.textContent = '⚡ সবাই রুমে চলে এসেছে! অটো খেলা শুরু হচ্ছে…';
+  if (isHost && S.host && S.host.canStart() && !_koAutoStartT) {
+    _koAutoStartT = setTimeout(() => {
+      _koAutoStartT = null;
+      if (!isKoRoom() || !S || S.kind !== 'host' || stateOf() || !S.host.canStart() || koLeftMs() > 0) return;
+      try { sfx.unlock(); } catch {}
+      if (ACTIVE_TM?.id) cloud.knockoutCheckin(ACTIVE_TM.id).catch(() => {});
+      S.host.start();
+    }, 1500);
+  }
 }
 let _koTimerGlobal = null;
 function koRoundTimerOn(ko) {
@@ -2047,11 +2116,12 @@ function renderKoFloat() {
   }
   bar.classList.remove('is-live-tr', 'is-up');
   // User-controlled round timer: hide distracting "রাউন্ড বাকি" pill during match when disabled or unlimited!
-  const targetIso = inGameMatch ? (ko.ends_at || (LIVE_KO && LIVE_KO.ends_at)) : (ko.status === 'checkin' ? ko.checkin_ends_at : ko.ends_at);
+  const koWaitFuture = !inGameMatch && ko.status === 'checkin' && ko.starts_at && new Date(ko.starts_at).getTime() > nowMs;
+  const targetIso = inGameMatch ? (ko.ends_at || (LIVE_KO && LIVE_KO.ends_at)) : (koWaitFuture ? ko.starts_at : ko.status === 'checkin' ? ko.checkin_ends_at : ko.ends_at);
   const targetMs = targetIso ? new Date(targetIso).getTime() : 0;
   if (inGameMatch && (!koRoundTimerOn(ko) || !targetMs)) { bar.classList.add('hidden'); return; }
   const left = targetMs - nowMs;
-  if (!inGameMatch && targetMs > 0 && left <= 0) {
+  if (!inGameMatch && !koWaitFuture && targetMs > 0 && left <= 0) {
     bar.classList.add('hidden');
     if (Date.now() - _koSyncExpAt > 5000) { _koSyncExpAt = Date.now(); syncTourneyDot(true); }
     return;
@@ -2068,7 +2138,7 @@ function renderKoFloat() {
     return;
   }
   bar.classList.remove('hidden');
-  $('#ko-f-tx').textContent = inGameMatch ? 'রাউন্ড বাকি' : `⚔️ ${ko.opp}`;
+  $('#ko-f-tx').textContent = inGameMatch ? 'রাউন্ড বাকি' : `${koWaitFuture ? '🕒' : '⚔️'} ${ko.opp}`;
   const cd = $('#ko-f-cd');
   cd.textContent = targetMs ? fmtClock(left) : '--:--';
   cd.classList.toggle('urgent', targetMs > 0 && left < 60000);
@@ -2106,6 +2176,7 @@ function startKoTicker() {
     });
     const hitDue = ALL_TR.some(t => t.status === 'open' && t.starts_at && new Date(t.starts_at).getTime() <= nowMs);
     if (hitDue && Date.now() - _koSyncExpAt > 4000) { _koSyncExpAt = Date.now(); syncTourneyDot(true); }
+    koLobbyTick();
     renderKoFloat();
   }, 1000);
 }
@@ -2145,7 +2216,12 @@ function applyLiveKo(r) {
   LIVE_KO = pickLiveKo(items);
   LIVE_TR = LIVE_KO ? null : pickBannerTr(items, 'live');
   UPCOMING_TR = (LIVE_KO || LIVE_TR) ? null : pickBannerTr(items, 'open');
-  if (ACTIVE_TM && LIVE_KO && LIVE_KO.match_id === ACTIVE_TM.id) ACTIVE_TM.round_timer = !!LIVE_KO.round_timer;
+  if (ACTIVE_TM && LIVE_KO && LIVE_KO.id === ACTIVE_TM.id) {
+    ACTIVE_TM.round_timer = !!LIVE_KO.round_timer;
+    if (LIVE_KO.starts_at) ACTIVE_TM.starts_at = LIVE_KO.starts_at;
+    if (LIVE_KO.checkin_ends_at) ACTIVE_TM.checkin_ends_at = LIVE_KO.checkin_ends_at;
+    if (LIVE_KO.ends_at !== undefined) ACTIVE_TM.ends_at = LIVE_KO.ends_at;
+  }
   startKoTicker();
   scheduleTrWake(items);
   renderKoFloat();
@@ -4471,7 +4547,10 @@ function wire() {
   };
   $('#btn-setup-start').onclick = () => { sfx.unlock(); setupSeats[0].name = myName(); store.del('local'); startLocal(); };
   $('#btn-resume').onclick = () => { sfx.unlock(); const snap = store.get('local'); if (snap) { setupMode = snap.mode; startLocal(snap); } };
-  $('#btn-start').onclick = () => { sfx.unlock(); S && S.kind === 'host' && S.host.start(); };
+  $('#btn-start').onclick = () => {
+    if (isKoRoom() && koLeftMs() > 0) { toast('সময়ের আগে টুর্নামেন্ট ম্যাচ শুরু হবে না!'); return; }
+    sfx.unlock(); clearKoAutoStart(); S && S.kind === 'host' && S.host.start();
+  };
   $('#btn-share').onclick = () => S && share(S.code);
   $('#btn-share2').onclick = () => { overlay('menu', false); S && S.code && share(S.code); };
   watchWire();
@@ -4696,6 +4775,7 @@ async function enterKnockoutMatch(matchId, btn) {
       if (btn) btn.disabled = false;
       return;
     }
+    if (res.server_now) _srvOffset = new Date(res.server_now).getTime() - Date.now();
     ACTIVE_TM = {
       id: res.match_id,
       room_code: res.room_code,
@@ -4706,6 +4786,7 @@ async function enterKnockoutMatch(matchId, btn) {
       max_round: res.max_round || 1,
       round_timer: !!res.round_timer,
       opponent: res.opponent || null,
+      starts_at: res.starts_at || null,
       ends_at: res.ends_at,
       checkin_ends_at: res.checkin_ends_at,
     };
@@ -4720,14 +4801,15 @@ async function enterKnockoutMatch(matchId, btn) {
       if (btn) btn.disabled = false;
       return;
     }
+    const waitFuture = koLeftMs() > 0;
     if (res.role === 'host') {
       onlineEntry = 0;
       onlineWin = 'classic';
       roomVariant = 'classic';
-      toast(`✓ টুর্নামেন্ট রুম ${res.room_code} তৈরি! প্রতিপক্ষ আসছে…`);
+      toast(waitFuture ? `⏳ টুর্নামেন্ট রুম ${res.room_code} তৈরি! নির্ধারিত সময়ে অটো শুরু হবে।` : `✓ টুর্নামেন্ট রুম ${res.room_code} তৈরি! প্রতিপক্ষ আসছে…`);
       startHost('1v1', null, res.room_code);
     } else {
-      toast(`✓ প্রতিপক্ষ ${res.opponent?.name || ''}-এর টুর্নামেন্ট রুমে ঢুকছ…`);
+      toast(waitFuture ? `⏳ টুর্নামেন্ট রুমে ঢুকেছ! সময় হলেই অটো শুরু হবে।` : `✓ প্রতিপক্ষ ${res.opponent?.name || ''}-এর টুর্নামেন্ট রুমে ঢুকছ…`);
       startClient(res.room_code);
     }
   } catch (e) {
@@ -4816,7 +4898,7 @@ function renderKnockoutCard(t, nowMs, ST, endTxt, tt, joinBtn) {
     const sTxt = fmtMatchTime(myM.starts_at, loc);
     const timerOn = koRoundTimerOn(t);
     const timer = myM.status === 'playing' ? (timerOn && mEnd > nowMs ? `চলছে · ${cdSpan(mEnd)}` : '⚔️ খেলা চলছে')
-      : myM.status === 'checkin' ? (cEnd > nowMs ? `চেক-ইন বাকি: ${cdSpan(cEnd)}` : 'চেক-ইন শেষ হচ্ছে…')
+      : myM.status === 'checkin' ? (mStart > nowMs ? `🕒 শুরু হতে বাকি: ${cdSpan(mStart)}` : cEnd > nowMs ? `চেক-ইন বাকি: ${cdSpan(cEnd)}` : 'চেক-ইন শেষ হচ্ছে…')
       : myM.status === 'pending' ? (mStart > nowMs ? `শুরু: ${cdSpan(mStart)}` : 'প্রতিপক্ষের অপেক্ষায়')
       : (myM.winner_uid ? (myM.winner_uid === (cloud.uid || '') ? '🎉 তুমি জিতেছ!' : 'এই রাউন্ডে বাদ') : (KO_ST[myM.status] || myM.status));
     myHtml = `<div class="ko-my">
@@ -4828,7 +4910,7 @@ function renderKnockoutCard(t, nowMs, ST, endTxt, tt, joinBtn) {
         <div class="ko-pl"><i>${esc(myM.p2_avatar || '👤')}</i><b>${esc(myM.p2_name || (myM.status === 'bye' ? 'BYE' : 'TBD'))}${myM.p2_ready ? ' ✓' : ''}</b></div>
       </div>
       ${canEnter ? `<button class="v100-btn play" style="width:100%" data-ko-enter="${esc(myM.id)}">▶ ম্যাচে ঢোকো (${esc(myM.room_code || '')})</button>
-        <div class="ko-note">${bn(t.checkin_minutes || 5)} মিনিটের মধ্যে না ঢুকলে প্রতিপক্ষ Walkover জয় পাবে।</div>` : ''}
+        <div class="ko-note">${myM.status === 'checkin' && mStart > nowMs ? 'এখনই রুমে ঢুকে অপেক্ষা করো — নির্ধারিত সময়ে দুজন থাকলে অটো শুরু হবে।' : `${bn(t.checkin_minutes || 5)} মিনিটের মধ্যে না ঢুকলে প্রতিপক্ষ Walkover জয় পাবে।`}</div>` : ''}
     </div>`;
   } else if (t.status === 'live') {
     myHtml = `<div class="ko-note">${me ? 'তোমার পরের ম্যাচের অপেক্ষা…' : 'গ্রুপ লক হয়ে গেছে — লাইভ ম্যাচ দেখো!'}</div>`;
