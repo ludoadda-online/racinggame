@@ -186,6 +186,8 @@ input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px #7c5cff40; back
 .dice.landed { animation: land .35s var(--spring); }
 @keyframes land { 0% { transform: scale(1.12, .86); } }
 .dice.six { filter: none; }
+/* Keep in-game resting dice straight front-facing cleanly (no slanted 3D block before rolling), with full opacity clarity */
+.pbar .dice .cube { transform: rotateX(0deg) rotateY(0deg); }
 /* Keep opacity:1 on .dice.idle so preserve-3d never flattens into a blurry 2D square */
 .pbar.active .dice.idle { opacity: 1; transform: scale(.91); }
 .pbar.active .dice.idle .cube .f { filter: brightness(.82) saturate(.92); }
