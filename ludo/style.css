@@ -3217,6 +3217,117 @@ body.has-mrec #ov-result .sheet.result { padding: 14px 14px; gap: 6px; }
 .tti-nm b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tti-nm small { font-size: 11px; color: #94a3b8; }
 
+/* ---------- v137: Universal Smartphone Responsive Polish (320px–430px, zero clipping) ---------- */
+.board-wrap { width: min(100%, calc(100dvh - 236px - var(--safe-t) - var(--safe-b))); }
+body.has-banner .board-wrap { width: min(100%, calc(100dvh - 248px - var(--banner-h, 60px) - var(--safe-t) - var(--safe-b))); }
+
+/* Home wordmark: prevent clipping top/bottom Bengali vowel marks (লুডু) */
+.home.v37 .wordmark { line-height: 1.24; }
+.home.v37 .wordmark .w1 { padding: 4px 10px 8px; line-height: 1.2; }
+.home.v37 .wordmark .w2 { margin-top: -12px; }
+
+/* Keep VS badge cleanly inside AI mega card so overflow:hidden never slices it */
+.home.v37 .mega-in { padding: 8px 6px 9px; gap: 3px; }
+.home.v37 .mega-in > b { line-height: 1.18; }
+.home.v37 .mega-in > small {
+  display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 3px; line-height: 1.22; max-width: 100%; overflow-wrap: anywhere;
+}
+.home.v37 .vs-tag { top: 4px; right: 4px; bottom: auto; transform: scale(.74); transform-origin: top right; }
+
+/* Phones <= 400px (most Android phones: 360px, 375px, 384px, 390px, 393px) */
+@media (max-width: 400px) {
+  /* Home top bar: never truncate coins (৫,৫০০) or clip level label */
+  .home.v37 .hbar {
+    display: flex !important; align-items: center; gap: 6px; width: 100%;
+  }
+  .home.v37 .hb-gap { display: none; }
+  .home.v37 .hb-av, .home.v37 .hb-set { width: 38px; height: 38px; flex: 0 0 38px; }
+  .home.v37 .hb-pill { width: auto; height: 38px; }
+  .home.v37 .hb-me {
+    flex: 1 1 0%; min-width: 0; padding: 0 9px 4px;
+    justify-content: center;
+  }
+  .home.v37 .hb-me .pc-info b { font-size: 13px; }
+  .home.v37 .hb-me .pc-sub { font-size: 10px; line-height: 1.2; gap: 3px; }
+  .home.v37 .hb-me .pc-acc { font-size: 8.5px; padding: 0 4px; }
+  .home.v37 .hb-me .pc-xp { left: 9px; right: 9px; bottom: 2px; height: 2.5px; }
+  .home.v37 .coins.hb-pill {
+    flex: 0 0 auto; width: auto; min-width: max-content;
+    padding: 3px 5px; gap: 4px; justify-content: center;
+  }
+  .home.v37 .coins.hb-pill .coin { width: 22px; height: 22px; }
+  .home.v37 .coins.hb-pill b { flex: 0 0 auto; font-size: 12.5px; overflow: visible; text-overflow: clip; white-space: nowrap; }
+  .home.v37 .coins.hb-pill .c-plus { width: 20px; height: 20px; line-height: 20px; font-size: 14px; }
+
+  /* Slim floating side rails so hero board/pawns have breathing room */
+  .home.v37 .rtile { width: 52px; min-height: 50px; padding: 4px 2px; border-radius: 14px; }
+  .home.v37 .rtile .ri { font-size: 21px; }
+  .home.v37 .rtile .ri-svg svg { width: 21px; height: 21px; }
+  .home.v37 .rtile b { font-size: 9.5px; max-width: 48px; }
+  .home.v37 .hero-stage { transform: scale(.86); transform-origin: center bottom; }
+
+  /* Mega mode tiles: comfortable text fitting without touching gold borders */
+  .home.v37 .tiles3 { gap: 7px; }
+  .home.v37 .mega { height: auto; min-height: 112px; padding: 3px; border-radius: 20px; }
+  .home.v37 .mega-in { padding: 7px 5px 8px; border-radius: 17px; }
+  .home.v37 .mega-ic { width: 42px; height: 42px; border-radius: 13px; }
+  .home.v37 .mega-in > b { font-size: clamp(12.5px, 3.6vw, 15px); }
+  .home.v37 .mega-in > small { font-size: 9.5px; padding-inline: 2px; }
+
+  /* In-game board & player bars: keep player name visible next to dice! */
+  #scr-game { padding: calc(5px + var(--safe-t)) 6px calc(6px + var(--safe-b)); gap: 5px; }
+  #scr-game .topbar { gap: 6px; }
+  #scr-game .topbar .icon { width: 38px; height: 38px; border-radius: 12px; font-size: 17px; }
+  #scr-game .banner { font-size: 12.5px; padding: 4px 10px; line-height: 1.25; }
+  #scr-game .bars { gap: 6px; }
+  #scr-game .pbar { max-width: 49%; min-height: 58px; padding: 5px 6px; gap: 5px; border-radius: 16px; }
+  #scr-game .pbar .av { width: 34px; height: 34px; font-size: 17px; border-radius: 11px; }
+  #scr-game .pbar .nm { font-size: 12.5px; }
+  #scr-game .pbar .sub { font-size: 9.5px; }
+  #scr-game .pbar .dice { width: 42px; height: 42px; }
+  #scr-game .pbar .dice .cube { --h: 21px; }
+  #scr-game .pbar:not(.active) .dice { margin-top: -21px; right: 6px; }
+}
+
+/* Ultra-narrow phones <= 355px (320px iPhone SE, small budget Androids) */
+@media (max-width: 355px) {
+  .home.v37 { padding-inline: 8px; gap: 6px; }
+  .home.v37 .hb-me .pc-acc { display: none; }
+  .home.v37 .hb-me .pc-info b { font-size: 12px; }
+  .home.v37 .hb-me .pc-sub { font-size: 9.5px; }
+  .home.v37 .coins.hb-pill b { font-size: 11.5px; }
+  .home.v37 .coins.hb-pill .coin { width: 20px; height: 20px; }
+  .home.v37 .rtile { width: 46px; min-height: 46px; border-radius: 12px; }
+  .home.v37 .rtile .ri { font-size: 19px; }
+  .home.v37 .rtile b { font-size: 8.8px; max-width: 43px; }
+  .home.v37 .hero-stage { transform: scale(.74); transform-origin: center bottom; }
+  .home.v37 .mega { min-height: 106px; }
+  .home.v37 .mega-in { padding: 6px 3px 7px; }
+  .home.v37 .mega-ic { width: 36px; height: 36px; border-radius: 11px; }
+  .home.v37 .mega-in > b { font-size: 11.8px; }
+  .home.v37 .mega-in > small { font-size: 8.8px; }
+  .home.v37 .tab { font-size: 10px; padding: 4px 1px 2px; }
+  .home.v37 .tab .ti { font-size: 19px; }
+
+  #scr-game .pbar { min-height: 54px; padding: 4px 5px; gap: 4px; border-radius: 14px; }
+  #scr-game .pbar .av { width: 30px; height: 30px; font-size: 15px; border-radius: 10px; }
+  #scr-game .pbar .nm { font-size: 11.5px; }
+  #scr-game .pbar .sub { font-size: 9px; }
+  #scr-game .pbar .dice { width: 38px; height: 38px; }
+  #scr-game .pbar .dice .cube { --h: 19px; }
+  #scr-game .pbar:not(.active) .dice { margin-top: -19px; right: 5px; }
+}
+
+/* Short smartphones <= 640px height */
+@media (max-height: 640px) {
+  .board-wrap { width: min(100%, calc(100dvh - 196px - var(--safe-t) - var(--safe-b))); }
+  body.has-banner .board-wrap { width: min(100%, calc(100dvh - 208px - var(--banner-h, 60px) - var(--safe-t) - var(--safe-b))); }
+  .home.v37 .hero-stage { transform: scale(.74); transform-origin: center bottom; }
+  .home.v37 .mega { min-height: 98px; }
+}
+
+
 
 
 
