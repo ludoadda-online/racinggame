@@ -1496,8 +1496,8 @@ body:has(#scr-home:not(.hidden)) .netbar { bottom: calc(92px + var(--safe-b)); }
 :is(.dice, .cz-die3d).sk-dice_mint .cube .f i.p { background: radial-gradient(circle at 36% 32%, #1e6b4c 0%, #062e20 65%, #021a12 100%); box-shadow: inset 0 1.5px 2.5px rgba(0,0,0,.8), 0 1px 0 rgba(167,243,208,.8); }
 :is(.dice, .cz-die3d).sk-dice_candy .cube .f i.p { background: radial-gradient(circle at 34% 30%, #ff85b8 0%, #db2777 58%, #831843 100%); box-shadow: inset 0 1px 1.5px #ffd6e8, 0 1.5px 2px rgba(100,10,50,.55); }
 :is(.dice, .cz-die3d).sk-dice_gold .cube .f i.p { background: radial-gradient(circle at 38% 34%, #78350f 0%, #451a03 68%, #270e02 100%); box-shadow: inset 0 1.5px 2.5px rgba(0,0,0,.85), 0 1px 0 rgba(254,240,138,.9); }
-.cz-die3d { position: relative; width: 44px; height: 44px; perspective: 260px; display: grid; place-items: center; filter: drop-shadow(0 6px 8px #1e0b4238); }
-.cz-die3d .cube { --h: 17px; --hc: calc(var(--h) * .93); transform: rotateX(-24deg) rotateY(32deg); transition: transform .28s var(--spring); }
+.cz-die3d { position: relative; width: 36px; height: 36px; perspective: 240px; display: grid; place-items: center; filter: drop-shadow(0 6px 8px #1e0b4238); }
+.cz-die3d .cube { --h: 18px; --hc: calc(var(--h) * .93); transform: rotateX(-24deg) rotateY(32deg); transition: transform .28s var(--spring); }
 .cz-it:hover .cz-die3d .cube, .cz-it:active .cz-die3d .cube { transform: rotateX(-16deg) rotateY(46deg) scale(1.06); }
 .cz-pawn { width: 44px; height: 50px; display: block; filter: drop-shadow(0 4px 4px #0004); }
 
