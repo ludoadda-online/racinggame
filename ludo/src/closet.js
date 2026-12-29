@@ -14,8 +14,16 @@ const EMBLEM = {
   tok_crown: '<path d="M-0.17 -0.5 L-0.17 -0.62 L-0.09 -0.55 L0 -0.67 L0.09 -0.55 L0.17 -0.62 L0.17 -0.5 Z" fill="#ffd23d" stroke="#a87400" stroke-width="0.025" stroke-linejoin="round"/><circle cx="0" cy="-0.67" r="0.03" fill="#ff4d7d"/><circle cx="0" cy="-0.29" r="0.07" fill="#fff9"/>',
 };
 
+// 3D solid bevel dice cube shared by Home stage, Game tray, and Closet previews
+export const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+export const CUBE = '<div class="cube">'
+  + [1, 2, 3, 4, 5, 6].map(n => `<div class="c c${n}"></div>`).join('')
+  + '<div class="cm cmx"></div><div class="cm cmy"></div><div class="cm cmz"></div>'
+  + [1, 2, 3, 4, 5, 6].map(n => `<div class="f f${n}">` + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<i${PIPS[n].includes(i) ? ' class="p"' : ''}></i>`).join('') + '</div>').join('')
+  + '</div>';
+
 // what each one looks like in the shop
-const DIE = c => `<span class="cz-die sk-${c}"><i></i><i></i><i></i><i></i><i></i></span>`;
+const DIE = c => `<span class="cz-die3d sk-${c}">${CUBE}</span>`;
 const PAWN = e => `<svg class="cz-pawn" viewBox="-0.5 -0.75 1 1.15"><path d="M-0.34 0.26 Q-0.36 -0.02 -0.17 -0.12 A0.24 0.24 0 1 1 0.17 -0.12 Q0.36 -0.02 0.34 0.26 Q0 0.4 -0.34 0.26 Z" fill="url(#cz-tok)" stroke="#5b2ad6" stroke-width="0.04"/>${EMBLEM[e] || ''}</svg>`;
 
 export const KIND_TABS = [['dice', '🎲', 'ছক্কা'], ['token', '♟️', 'ঘুটি'], ['board', '🎨', 'বোর্ড'], ['frame', '🖼️', 'ফ্রেম'], ['throws', '🎉', 'প্যাক']];

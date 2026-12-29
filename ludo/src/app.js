@@ -1,36 +1,30 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=124';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=124';
-import { Board, PAL } from './board.js?v=124';
-import { sfx, sound, setSound } from './sound.js?v=124';
-import { chooseMove } from './bot.js?v=124';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=124';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=124';
-import { music } from './music.js?v=124';
-import { VoiceHost, VoiceClient } from './voice.js?v=124';
-import { cloud } from './cloud.js?v=124';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=124';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=124';
-import * as FV from './funvoice.js?v=124';
-import { CONFIG } from './config.js?v=124';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=124';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=124';
-import { fillAbout } from './about.js?v=124';
-import { probe, Door } from './match.js?v=124';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=124';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=124';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=124';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=124';
-import { webPush } from './webpush.js?v=124';
+import * as R from './rules.js?v=125';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=125';
+import { Board, PAL } from './board.js?v=125';
+import { sfx, sound, setSound } from './sound.js?v=125';
+import { chooseMove } from './bot.js?v=125';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=125';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=125';
+import { music } from './music.js?v=125';
+import { VoiceHost, VoiceClient } from './voice.js?v=125';
+import { cloud } from './cloud.js?v=125';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=125';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=125';
+import * as FV from './funvoice.js?v=125';
+import { CONFIG } from './config.js?v=125';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=125';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=125';
+import { fillAbout } from './about.js?v=125';
+import { probe, Door } from './match.js?v=125';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=125';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins, CUBE } from './closet.js?v=125';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=125';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=125';
+import { webPush } from './webpush.js?v=125';
 
 const $ = s => document.querySelector(s);
-// 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
-const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
-const CUBE = '<div class="cube">'
-  + [1, 2, 3, 4, 5, 6].map(n => `<div class="c c${n}"></div>`).join('')
-  + '<div class="cm cmx"></div><div class="cm cmy"></div><div class="cm cmz"></div>'
-  + [1, 2, 3, 4, 5, 6].map(n => `<div class="f f${n}">` + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<i${PIPS[n].includes(i) ? ' class="p"' : ''}></i>`).join('') + '</div>').join('')
-  + '</div>';
+// 3D dice: a cube with six faces tilted slightly in 3/4 so every landed face shows full 3D depth
 const FACE_ROT = { 1: [0, 0], 2: [0, -90], 3: [-90, 0], 4: [90, 0], 5: [0, 90], 6: [0, 180] };
 function cubeTo(d, v, spins = 0, ms = 0) {
   const cube = d.querySelector('.cube');
@@ -39,7 +33,7 @@ function cubeTo(d, v, spins = 0, ms = 0) {
   d._sx = (d._sx || 0) + spins * 360 * (Math.random() < 0.5 ? 1 : 2);
   d._sy = (d._sy || 0) + spins * 360;
   cube.style.transition = ms ? `transform ${ms}ms cubic-bezier(.2,.7,.25,1.05)` : 'none';
-  cube.style.transform = `rotateX(${x + d._sx}deg) rotateY(${y + d._sy}deg)`;
+  cube.style.transform = `rotateX(-13deg) rotateY(15deg) rotateX(${x + d._sx}deg) rotateY(${y + d._sy}deg)`;
   d.dataset.v = v;
 }
 const $$ = s => [...document.querySelectorAll(s)];
