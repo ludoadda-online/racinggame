@@ -2,11 +2,11 @@
 // HostCore runs the real game (dice, rules, bots, timers). ClientCore mirrors
 // it from messages. Both talk through a tiny transport so the same code runs
 // over PeerJS (WebRTC), in one browser (local play) or in node tests.
-import * as R from './rules.js?v=120';
-import { chooseMove } from './bot.js?v=120';
-import { DEFAULT_AI, pickLine } from './ai.js?v=120';
-import { cleanSkins, PACK_THROWS } from './closet.js?v=120';
-import { cleanChat, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=120';
+import * as R from './rules.js?v=121';
+import { chooseMove } from './bot.js?v=121';
+import { DEFAULT_AI, pickLine } from './ai.js?v=121';
+import { cleanSkins, PACK_THROWS } from './closet.js?v=121';
+import { cleanChat, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=121';
 
 export const PROTO = 1;
 // v54: a player's photo travels as its storage path, and only one in their own folder counts

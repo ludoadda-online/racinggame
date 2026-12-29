@@ -1275,6 +1275,22 @@ export default {
   "শুরু হচ্ছে…": "Starting…",
   "🔔 টুর্নামেন্ট ও অফার নোটিফিকেশন চালু হয়েছে!": "🔔 Tournament & offer alerts enabled!",
   "ব্রাউজার নোটিফিকেশন বন্ধ আছে। অ্যাড্রেস বারের লক/সেটিংস আইকন থেকে Allow করে আবার চেষ্টা করো।": "Browser notifications are blocked. Allow them from the address bar lock/settings icon and try again.",
+  "টুর্নামেন্ট ইতিহাস": "Tournament History",
+  "🏆 টুর্নামেন্ট ইতিহাস": "🏆 Tournament History",
+  "👤 প্রোফাইল": "👤 Profile",
+  "খেলা ম্যাচ, গ্রুপ ও জেতা পুরস্কার দেখো": "View played matches, groups & rewards",
+  "সেরা র‍্যাংক": "Best Rank",
+  "টপ-৩": "Top 3",
+  "জেতা কয়েন": "Coins Won",
+  "এখনো কোনো টুর্নামেন্ট খেলোনি।": "You haven't joined any tournaments yet.",
+  "🏆 চলমান টুর্নামেন্ট দেখো": "🏆 View Active Tournaments",
+  "টুর্নামেন্ট ইতিহাস দেখতে অনলাইন একাউন্টে ঢোকো।": "Sign in to your online account to view tournament history.",
+  "এখন কোনো চলমান টুর্নামেন্ট নেই।": "No active tournaments right now.",
+  "📜 আমার টুর্নামেন্ট ইতিহাস দেখো": "📜 View My Tournament History",
+  "শেষ হয়েছে:": "Ended:",
+  "✓ সেভড": "✓ Saved",
+  "🛡️ অতিথি": "🛡️ Guest",
+  "🎲 অফলাইন": "🎲 Offline",
 };
 
 // whole patterns, tried before single phrases (for word order Bangla and English don't share)
@@ -1395,4 +1411,8 @@ export const rules = [
   [/^⏳ প্রতিপক্ষ (.+) রুমে ঢুকলেই অটো খেলা শুরু হবে।$/g, "⏳ Auto-starts once $1 joins the room."],
   [/^⏳ প্রতিপক্ষ (.+) আসছে…$/g, "⏳ Waiting for $1…"],
   [/^⏳ টুর্নামেন্ট রুম ([A-Z0-9]+) তৈরি! নির্ধারিত সময়ে অটো শুরু হবে।$/g, "⏳ Room $1 ready! Auto-starts at scheduled time."],
+  [/^([০-৯\d]+)টি খেলা · \+([০-৯\d,]+) কয়েন জিতেছ$/g, "$1 played · +$2 coins won"],
+  [/^([০-৯\d]+)টি টুর্নামেন্টে অংশ নিয়েছ$/g, "Joined $1 tournaments"],
+  [/^জয় \(([০-৯\d]+)%\)$/g, "Wins ($1%)"],
+  [/^📜 আমার টুর্নামেন্ট ইতিহাস দেখো \(([০-৯\d]+)\)$/g, "📜 View My Tournament History ($1)"],
 ];

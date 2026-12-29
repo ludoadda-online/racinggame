@@ -1,27 +1,27 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=120';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=120';
-import { Board, PAL } from './board.js?v=120';
-import { sfx, sound, setSound } from './sound.js?v=120';
-import { chooseMove } from './bot.js?v=120';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=120';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=120';
-import { music } from './music.js?v=120';
-import { VoiceHost, VoiceClient } from './voice.js?v=120';
-import { cloud } from './cloud.js?v=120';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=120';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=120';
-import * as FV from './funvoice.js?v=120';
-import { CONFIG } from './config.js?v=120';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=120';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=120';
-import { fillAbout } from './about.js?v=120';
-import { probe, Door } from './match.js?v=120';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=120';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=120';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=120';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=120';
-import { webPush } from './webpush.js?v=120';
+import * as R from './rules.js?v=121';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=121';
+import { Board, PAL } from './board.js?v=121';
+import { sfx, sound, setSound } from './sound.js?v=121';
+import { chooseMove } from './bot.js?v=121';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=121';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=121';
+import { music } from './music.js?v=121';
+import { VoiceHost, VoiceClient } from './voice.js?v=121';
+import { cloud } from './cloud.js?v=121';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=121';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=121';
+import * as FV from './funvoice.js?v=121';
+import { CONFIG } from './config.js?v=121';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=121';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=121';
+import { fillAbout } from './about.js?v=121';
+import { probe, Door } from './match.js?v=121';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=121';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=121';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=121';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=121';
+import { webPush } from './webpush.js?v=121';
 
 const $ = s => document.querySelector(s);
 // 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
@@ -2171,7 +2171,7 @@ function startKoTicker() {
   if (_koTickT) return;
   _koTickT = setInterval(() => {
     const nowMs = Date.now() + _srvOffset;
-    $$('#ov-tournaments [data-cd]').forEach(el => {
+    $$(':is(#ov-tournaments, #pf-tr-list) [data-cd]').forEach(el => {
       const target = +el.dataset.cd;
       if (!target) return;
       const left = target - nowMs;
@@ -2258,29 +2258,119 @@ function refreshHome() {
   if (online) { const g = cloud.isGuest(); acc.className = 'pc-acc ' + (g ? 'guest' : 'saved'); acc.textContent = g ? 'অতিথি' : 'সেভড ✓'; }
   $('#pc-coins b').textContent = bn((PROFILE.coins || 0).toLocaleString('en-US'));
 }
+let PF_TAB = 'overview', PF_HIST = null, PF_HIST_BUSY = false, PF_HIST_AT = 0;
+function syncProfileTrBadges() {
+  const tot = PF_HIST && PF_HIST.summary ? (PF_HIST.summary.total | 0) : 0;
+  const b1 = $('#pf-tr-badge'), b2 = $('#pf-tr-mbadge'), sub = $('#pf-tr-sub');
+  if (b1) { b1.textContent = bn(tot); b1.classList.toggle('hidden', tot <= 0); }
+  if (b2) { b2.textContent = bn(tot); b2.classList.toggle('hidden', tot <= 0); }
+  if (sub && PF_HIST && PF_HIST.summary && tot > 0) {
+    const s = PF_HIST.summary;
+    sub.textContent = s.won_coins > 0
+      ? `${bn(tot)}টি খেলা · +${bn(s.won_coins)} কয়েন জিতেছ`
+      : `${bn(tot)}টি টুর্নামেন্টে অংশ নিয়েছ`;
+  }
+}
+function renderProfileTournaments() {
+  const sumBox = $('#pf-tr-sum'), listBox = $('#pf-tr-list');
+  if (!sumBox || !listBox) return;
+  if (!C.on()) {
+    sumBox.innerHTML = '';
+    listBox.innerHTML = '<p class="v100-empty">টুর্নামেন্ট ইতিহাস দেখতে অনলাইন একাউন্টে ঢোকো।</p>';
+    return;
+  }
+  if (PF_HIST_BUSY && !PF_HIST) {
+    sumBox.innerHTML = '';
+    listBox.innerHTML = '<p class="v100-empty">লোড হচ্ছে…</p>';
+    return;
+  }
+  const s = (PF_HIST && PF_HIST.summary) || {};
+  const items = (PF_HIST && PF_HIST.items) || [];
+  sumBox.innerHTML = `<div class="pf-tr-kpi"><b>${bn(s.total || items.length || 0)}</b><small>খেলা</small></div>`
+    + `<div class="pf-tr-kpi"><b>${s.best_rank ? `#${bn(s.best_rank)}` : bn(s.podiums || 0)}</b><small>${s.best_rank ? 'সেরা র‍্যাংক' : 'টপ-৩'}</small></div>`
+    + `<div class="pf-tr-kpi"><b>+${bn((s.won_coins || 0).toLocaleString('en-US'))}</b><small>জেতা কয়েন</small></div>`;
+  if (!items.length) {
+    listBox.innerHTML = `<p class="v100-empty">এখনো কোনো টুর্নামেন্ট খেলোনি।</p>`
+      + `<div class="v100-hist-bar"><button type="button" class="v100-btn play" id="btn-pf-go-tr">🏆 চলমান টুর্নামেন্ট দেখো</button></div>`;
+    const go = $('#btn-pf-go-tr');
+    if (go) go.onclick = () => { sfx.click(); overlay('profile', false); openTournaments(); };
+    return;
+  }
+  const nowMs = PF_HIST.server_now ? new Date(PF_HIST.server_now).getTime() : (Date.now() + _srvOffset);
+  listBox.innerHTML = items.map(t => buildTournamentCardHtml(t, nowMs)).join('');
+  wireTournamentCards(listBox, () => renderProfileTournaments());
+}
+async function loadProfileTournaments(force = false) {
+  if (!C.on()) { renderProfileTournaments(); return; }
+  if (!force && PF_HIST && (Date.now() - PF_HIST_AT) < 15000) {
+    syncProfileTrBadges();
+    if (PF_TAB === 'tournaments') renderProfileTournaments();
+    return;
+  }
+  if (PF_HIST_BUSY) return;
+  PF_HIST_BUSY = true;
+  if (PF_TAB === 'tournaments' && !PF_HIST) renderProfileTournaments();
+  try {
+    const r = await cloud.tournamentHistory(20);
+    if (r && r.ok) {
+      if (r.server_now) _srvOffset = new Date(r.server_now).getTime() - Date.now();
+      if (r.ko_round_timer_on !== undefined) _koTimerGlobal = !!r.ko_round_timer_on;
+      PF_HIST = r;
+      PF_HIST_AT = Date.now();
+      syncProfileTrBadges();
+    }
+  } catch (e) {
+    if (PF_TAB === 'tournaments' && !PF_HIST) {
+      const box = $('#pf-tr-list');
+      if (box) box.innerHTML = `<p class="v100-empty">${esc(cloudErr(e))}</p>`;
+    }
+  } finally {
+    PF_HIST_BUSY = false;
+    if (PF_TAB === 'tournaments') renderProfileTournaments();
+  }
+}
+function setProfileTab(tab = 'overview') {
+  PF_TAB = tab === 'tournaments' ? 'tournaments' : 'overview';
+  $$('#ov-profile [data-pftab]').forEach(b => {
+    const on = b.dataset.pftab === PF_TAB;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const ov = $('#pf-pane-overview'), tr = $('#pf-pane-tournaments');
+  if (ov) ov.classList.toggle('hidden', PF_TAB !== 'overview');
+  if (tr) tr.classList.toggle('hidden', PF_TAB !== 'tournaments');
+  const body = $('#ov-profile .pf-body');
+  if (body) body.scrollTop = 0;
+  if (PF_TAB === 'tournaments') loadProfileTournaments(false);
+}
 function renderProfile() {
   refreshHome();
   const st = PROFILE.stats;
-  const lv = levelOf(PROFILE);
-  // v54: four tiles; a new player sees zeros and a nudge instead of an empty space
+  const wr = st.played > 0 ? Math.round((st.won / st.played) * 100) : 0;
   const tile = (ic, n, t, d) => `<span style="--d:${d}ms"><i>${ic}</i><b>${bn(n || 0)}</b><small>${t}</small></span>`;
-  $('#prof-stats').innerHTML = tile('🎲', st.played, 'খেলা', 0) + tile('🏆', st.won, 'জয়', 60) + tile('⚔️', st.captures, 'কাটা', 120) + tile('🔥', st.best, 'টানা জয়', 180)
+  $('#prof-stats').innerHTML = tile('🎲', st.played, 'খেলা', 0)
+    + tile('🏆', st.won, st.played > 0 ? `জয় (${bn(wr)}%)` : 'জয়', 50)
+    + tile('⚔️', st.captures, 'কাটা', 100)
+    + tile('🔥', st.best, 'টানা জয়', 150)
     + (st.played ? '' : '<p class="pf-nudge">প্রথম খেলাটা খেলো, এখানে তোমার হিসাব জমবে</p>');
   renderProfileHero();
   renderAccountCard();
   renderCountry();
+  syncProfileTrBadges();
   const acc = PROFILE.account;
   const pg = $('#btn-pg');
-  pg.classList.add('hidden');   // v76: Google Play Games is gone from the app; the Google sign-in is in the account sheet
+  pg.classList.add('hidden');
   pg.classList.toggle('on', !!acc);
   pg.querySelector('.tx').textContent = acc ? (acc.name || 'Play Games') : 'Play Games';
   pg.title = acc ? `Play Games: ${acc.name || 'লগইন করা'}` : 'Google Play Games দিয়ে লগইন';
 }
-function openProfile() {
+function openProfile(tab = 'overview') {
   renderProfile();
   $('#btn-closet-prof').classList.toggle('hidden', !czOn());
+  setProfileTab(tab);
   const sh = $('#ov-profile .profile-sheet'); sh.classList.remove('in'); void sh.offsetWidth; sh.classList.add('in');
   overlay('profile', true);
+  if (C.on()) loadProfileTournaments(PF_TAB === 'tournaments');
 }
 // the big picture, the level bar and the photo buttons in the profile sheet
 function renderProfileHero() {
@@ -2290,6 +2380,21 @@ function renderProfileHero() {
   $('#pf-lv').textContent = `লেভেল ${bn(lv.level)}`;
   $('#pf-bar').style.width = Math.round(lv.frac * 100) + '%';
   $('#pf-xp').textContent = `${bn(lv.into)}/${bn(lv.need)}`;
+  const cp = $('#pf-coin-pill b');
+  if (cp) cp.textContent = bn((PROFILE.coins || 0).toLocaleString('en-US'));
+  const chip = $('#pf-code-chip');
+  if (chip) {
+    if (C.on() && cloud.profile && cloud.profile.code) {
+      chip.textContent = `🪪 #${cloud.profile.code}`;
+      chip.hidden = false;
+    } else if (C.on()) {
+      chip.textContent = cloud.isGuest() ? '🛡️ অতিথি' : '✓ সেভড';
+      chip.hidden = false;
+    } else {
+      chip.textContent = '🎲 অফলাইন';
+      chip.hidden = false;
+    }
+  }
   const can = C.on() && photosOn() && !(cloud.profile && cloud.profile.photo_off);
   $('#pf-photo-acts').classList.toggle('hidden', !can);
   $('#pf-cam').classList.toggle('hidden', !can);
@@ -4488,9 +4593,17 @@ function syncRoom() {
 // ---------- wiring ----------
 function wire() {
   $('#in-name').value = PROFILE.name || store.get('name') || '';
-  $('#btn-profile').onclick = () => { sfx.unlock(); sfx.click(); openProfile(); };
+  $('#btn-profile').onclick = () => { sfx.unlock(); sfx.click(); openProfile('overview'); };
   $('#btn-me-pill').onclick = () => $('#btn-profile').click();   // v54: the name pill opens the profile too
   $('#btn-profile-ok').onclick = () => closeProfile();
+  $('#btn-profile-x').onclick = () => { sfx.click(); closeProfile(); };
+  $$('#ov-profile [data-pftab]').forEach(b => b.onclick = () => { sfx.click(); setProfileTab(b.dataset.pftab); });
+  $('#btn-pf-tr-hist').onclick = () => { sfx.click(); setProfileTab('tournaments'); };
+  $('#pf-code-chip').onclick = () => {
+    sfx.click();
+    if (C.on() && cloud.profile && cloud.profile.code) copy(cloud.profile.code, 'তোমার কোড কপি হয়েছে');
+    else if (C.on() && cloud.isGuest()) openAuth('main');
+  };
   $('#ov-profile').onclick = e => { if (e.target.id === 'ov-profile') closeProfile(); };
   $('#in-name').addEventListener('keydown', e => { if (e.key === 'Enter') closeProfile(); });
   decorateModes();
@@ -4958,7 +5071,7 @@ function renderKnockoutCard(t, nowMs, ST, endTxt, tt, joinBtn) {
     <div class="v100-meta"><span class="v100-m">${ico3d('coin')} পুরস্কার: <b>${bn(t.prize_pool)} কয়েন</b></span><span class="v100-m">${ico3d('ticket')} এন্ট্রি: <b>${t.entry_fee > 0 ? bn(t.entry_fee) : 'ফ্রি'}</b></span><span class="v100-m">${ico3d('users')} ${bn(t.joined_count)}/${bn(t.bracket_size || t.max_players)}</span></div>
     ${meBar}
     ${ms.length ? `<div class="ko-tabs"><button data-kt="${esc(t.id)}" data-kv="my" class="${tab === 'my' ? 'on' : ''}">⚔️ আমার ম্যাচ</button><button data-kt="${esc(t.id)}" data-kv="br" class="${tab === 'br' ? 'on' : ''}">🏆 গ্রুপ</button></div>${tab === 'my' ? myHtml : brHtml}` : brHtml}
-    ${t.status === 'open' ? `<div class="v100-row"><small class="v100-time v100-m">${ico3d('clock')} <span>${trCountdown(t, nowMs)}</span></small>${joinBtn}</div><small class="v100-time" style="opacity:.85;margin-top:-2px"><span class="v100-el">শুরু হবে:</span> <span data-no-tr>${esc(fmtMatchTime(t.starts_at, V103_LOC[getLang()] || 'en-US'))}</span></small>` : `<small class="v100-time" style="opacity:.8">${ico3d('clock')} <span class="v100-el">শেষ হবে:</span> <span data-no-tr>${esc(endTxt)}</span></small>`}
+    ${t.status === 'open' ? `<div class="v100-row"><small class="v100-time v100-m">${ico3d('clock')} <span>${trCountdown(t, nowMs)}</span></small>${joinBtn}</div><small class="v100-time" style="opacity:.85;margin-top:-2px"><span class="v100-el">শুরু হবে:</span> <span data-no-tr>${esc(fmtMatchTime(t.starts_at, V103_LOC[getLang()] || 'en-US'))}</span></small>` : `<small class="v100-time" style="opacity:.8">${ico3d('clock')} <span class="v100-el">${t.status === 'ended' ? 'শেষ হয়েছে:' : 'শেষ হবে:'}</span> <span data-no-tr>${esc(endTxt)}</span></small>`}
   </div>`;
 }
 async function openChallenges() {
@@ -5002,72 +5115,66 @@ async function openChallenges() {
   } catch (e) { box.innerHTML = `<p class="v100-empty">${esc(cloudErr(e))}</p>`; }
 }
 
-function renderTrList(r) {
-  const box = $('#tr-list');
-  if (!box) return;
-  if (!r || r.on === false) { box.innerHTML = '<p class="v100-empty">টুর্নামেন্ট এখন বন্ধ আছে।</p>'; return; }
-  const items = (r.items || []);
-  if (!items.length) { box.innerHTML = '<p class="v100-empty">এখন কোনো টুর্নামেন্ট চলছে না।</p>'; return; }
-  const ST = { live: 'লাইভ', open: 'খোলা', ended: 'শেষ' };
-  const MD = { any: 'যেকোনো মোড', '1v1': '1v1', '4p': '4P' };
-  const nowMs = r.server_now ? new Date(r.server_now).getTime() : Date.now();
+const TR_ST_MAP = { live: 'লাইভ', open: 'খোলা', ended: 'শেষ' };
+const TR_MD_MAP = { any: 'যেকোনো মোড', '1v1': '1v1', '4p': '4P' };
+function buildTournamentCardHtml(t, nowMs) {
   const loc = V103_LOC[getLang()] || 'en-US';
-  const wpBar = webPushCan() && !webPush.on && !notifOff() && Notification.permission !== 'denied'
-    ? `<div class="v100-wp-bar"><button type="button" class="v100-btn" id="btn-wp-optin">🔔 ম্যাচ ও অফার অ্যালার্ট চালু করো</button></div>`
-    : '';
-  box.innerHTML = wpBar + items.map(t => {
-    const me = t.my_entry;
-    const canLeave = me && t.status === 'open';
-    const canPlay = me && t.status === 'live';
-    const canJoin = !me && (t.status === 'open' || t.status === 'live') && t.joined_count < t.max_players;
-    const btn = me
-      ? (canPlay ? `<button class="v100-btn play" data-play="${esc(t.mode || 'any')}">▶ এখন খেলো</button>`
-        : canLeave ? `<button class="v100-btn out" data-leave="${esc(t.id)}">বের হও</button>`
-        : `<span class="v100-pill is-ended">শেষ</span>`)
+  const me = t.my_entry;
+  const canLeave = me && t.status === 'open';
+  const canPlay = me && t.status === 'live';
+  const canJoin = !me && (t.status === 'open' || t.status === 'live') && t.joined_count < t.max_players;
+  const endTxt = new Date(t.ends_at).toLocaleString(loc, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const startTxt = new Date(t.starts_at).toLocaleString(loc, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const tt = splitTourneyTitle(t.title);
+  if (t.format === 'knockout') {
+    const koJoin = me
+      ? (canLeave ? `<button class="v100-btn out" data-leave="${esc(t.id)}">বের হও</button>`
+        : t.status === 'ended' ? `<span class="v100-pill is-ended">শেষ</span>`
+        : `<span class="v100-pill is-joined">জয়েন আছ</span>`)
       : canJoin ? `<button class="v100-btn" data-join="${esc(t.id)}">${t.entry_fee > 0 ? `জয়েন · ${bn(t.entry_fee)}` : 'ফ্রি জয়েন'}</button>`
       : `<span class="v100-pill is-ended">${t.status === 'ended' ? 'শেষ' : 'পূর্ণ'}</span>`;
-    const splitArr = Array.isArray(t.prize_split) ? t.prize_split : [50, 30, 20];
-    const splitTxt = splitArr.slice(0, 3).map((p, i) => `${['🥇', '🥈', '🥉'][i]} ${bn(p)}%`).join(' · ');
-    const rk = me ? (me.rank || me.live_rank || 0) : 0;
-    const meBar = me
-      ? (t.status === 'ended'
-        ? `<div class="v105-me"><span>${me.prize_won > 0 ? `🎉 তুমি #${bn(rk)} হয়েছ!` : `তোমার অবস্থান: #${bn(rk)}`}</span><b>${me.prize_won > 0 ? `+${bn(me.prize_won)} কয়েন` : `${bn(me.score)} প.`}</b></div>`
-        : `<div class="v105-me"><span>${rk ? `তোমার অবস্থান: #${bn(rk)}` : 'জয়েন আছ'}</span><b>${bn(me.score)} প. (${bn(me.wins)} জয়)</b></div>`)
-      : '';
-    const endTxt = new Date(t.ends_at).toLocaleString(loc, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    const startTxt = new Date(t.starts_at).toLocaleString(loc, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    const tt = splitTourneyTitle(t.title);
-    if (t.format === 'knockout') {
-      const koJoin = me
-        ? (canLeave ? `<button class="v100-btn out" data-leave="${esc(t.id)}">বের হও</button>` : `<span class="v100-pill is-joined">জয়েন আছ</span>`)
-        : canJoin ? `<button class="v100-btn" data-join="${esc(t.id)}">${t.entry_fee > 0 ? `জয়েন · ${bn(t.entry_fee)}` : 'ফ্রি জয়েন'}</button>`
-        : `<span class="v100-pill is-ended">${t.status === 'ended' ? 'শেষ' : 'পূর্ণ'}</span>`;
-      return renderKnockoutCard(t, nowMs, ST, endTxt, tt, koJoin);
-    }
-    const lb = (t.leaders || []).slice(0, 5).map((l, i) => `<div><span class="v100-m">${i < 3 ? ico3d('m' + (i + 1), 'ico3d-medal') : (bn(i + 1) + '.')} ${esc(l.name)}</span><b>${bn(l.score)} প. (${bn(l.wins)} জয়)${l.prize_won > 0 ? `<span class="v105-win">+${bn(l.prize_won)}</span>` : ''}</b></div>`).join('');
-    const lbHead = t.status === 'ended' ? '<div class="v105-lb-h">🏆 বিজয়ী ও পুরস্কার</div>' : '';
-    return `<div class="v100-card${t.status === 'live' ? ' is-live' : t.status === 'ended' ? ' is-ended' : ''}">
-      <div class="v100-row"><b class="v100-th">${ico3d(tt.id, 'ico3d-tt')}<span class="v100-tt">${esc(tt.text)}</span></b><span class="v100-pill is-${esc(t.status)}"><span>${ST[t.status] || esc(t.status)}</span></span></div>
-      <div class="v105-chips"><span class="v105-mode">${MD[t.mode] || esc(t.mode || 'any')}</span><span class="v105-split">${splitTxt}</span></div>
-      <div class="v100-meta"><span class="v100-m">${ico3d('coin')} পুরস্কার: <b>${bn(t.prize_pool)} কয়েন</b></span><span class="v100-m">${ico3d('ticket')} এন্ট্রি: <b>${t.entry_fee > 0 ? bn(t.entry_fee) : 'ফ্রি'}</b></span><span class="v100-m">${ico3d('users')} ${bn(t.joined_count)}/${bn(t.max_players)}</span></div>
-      ${meBar}
-      <div class="v100-row"><small class="v100-time v100-m">${ico3d('clock')} <span>${trCountdown(t, nowMs)}</span></small>${btn}</div>
-      ${t.status === 'open'
-        ? `<small class="v100-time" style="opacity:.85;margin-top:-4px"><span class="v100-el">শুরু হবে:</span> <span data-no-tr>${esc(startTxt)}</span></small>`
-        : `<small class="v100-time" style="opacity:.8;margin-top:-4px"><span class="v100-el">শেষ হবে:</span> <span data-no-tr>${esc(endTxt)}</span></small>`}
-      ${lb ? `<div class="v100-lb">${lbHead}${lb}</div>` : ''}
-    </div>`;
-  }).join('');
-  const wpBtn = $('#btn-wp-optin');
-  if (wpBtn) wpBtn.onclick = async () => { sfx.click(); wpBtn.disabled = true; await setNotif(true); openTournaments(); };
+    return renderKnockoutCard(t, nowMs, TR_ST_MAP, endTxt, tt, koJoin);
+  }
+  const btn = me
+    ? (canPlay ? `<button class="v100-btn play" data-play="${esc(t.mode || 'any')}">▶ এখন খেলো</button>`
+      : canLeave ? `<button class="v100-btn out" data-leave="${esc(t.id)}">বের হও</button>`
+      : `<span class="v100-pill is-ended">শেষ</span>`)
+    : canJoin ? `<button class="v100-btn" data-join="${esc(t.id)}">${t.entry_fee > 0 ? `জয়েন · ${bn(t.entry_fee)}` : 'ফ্রি জয়েন'}</button>`
+    : `<span class="v100-pill is-ended">${t.status === 'ended' ? 'শেষ' : 'পূর্ণ'}</span>`;
+  const splitArr = Array.isArray(t.prize_split) ? t.prize_split : [50, 30, 20];
+  const splitTxt = splitArr.slice(0, 3).map((p, i) => `${['🥇', '🥈', '🥉'][i]} ${bn(p)}%`).join(' · ');
+  const rk = me ? (me.rank || me.live_rank || 0) : 0;
+  const meBar = me
+    ? (t.status === 'ended'
+      ? `<div class="v105-me"><span>${me.prize_won > 0 ? `🎉 তুমি #${bn(rk)} হয়েছ!` : `তোমার অবস্থান: #${bn(rk)}`}</span><b>${me.prize_won > 0 ? `+${bn(me.prize_won)} কয়েন` : `${bn(me.score)} প.`}</b></div>`
+      : `<div class="v105-me"><span>${rk ? `তোমার অবস্থান: #${bn(rk)}` : 'জয়েন আছ'}</span><b>${bn(me.score)} প. (${bn(me.wins)} জয়)</b></div>`)
+    : '';
+  const lb = (t.leaders || []).slice(0, 5).map((l, i) => `<div><span class="v100-m">${i < 3 ? ico3d('m' + (i + 1), 'ico3d-medal') : (bn(i + 1) + '.')} ${esc(l.name)}</span><b>${bn(l.score)} প. (${bn(l.wins)} জয়)${l.prize_won > 0 ? `<span class="v105-win">+${bn(l.prize_won)}</span>` : ''}</b></div>`).join('');
+  const lbHead = t.status === 'ended' ? '<div class="v105-lb-h">🏆 বিজয়ী ও পুরস্কার</div>' : '';
+  return `<div class="v100-card${t.status === 'live' ? ' is-live' : t.status === 'ended' ? ' is-ended' : ''}">
+    <div class="v100-row"><b class="v100-th">${ico3d(tt.id, 'ico3d-tt')}<span class="v100-tt">${esc(tt.text)}</span></b><span class="v100-pill is-${esc(t.status)}"><span>${TR_ST_MAP[t.status] || esc(t.status)}</span></span></div>
+    <div class="v105-chips"><span class="v105-mode">${TR_MD_MAP[t.mode] || esc(t.mode || 'any')}</span><span class="v105-split">${splitTxt}</span></div>
+    <div class="v100-meta"><span class="v100-m">${ico3d('coin')} পুরস্কার: <b>${bn(t.prize_pool)} কয়েন</b></span><span class="v100-m">${ico3d('ticket')} এন্ট্রি: <b>${t.entry_fee > 0 ? bn(t.entry_fee) : 'ফ্রি'}</b></span><span class="v100-m">${ico3d('users')} ${bn(t.joined_count)}/${bn(t.max_players)}</span></div>
+    ${meBar}
+    <div class="v100-row"><small class="v100-time v100-m">${ico3d('clock')} <span>${trCountdown(t, nowMs)}</span></small>${btn}</div>
+    ${t.status === 'open'
+      ? `<small class="v100-time" style="opacity:.85;margin-top:-4px"><span class="v100-el">শুরু হবে:</span> <span data-no-tr>${esc(startTxt)}</span></small>`
+      : `<small class="v100-time" style="opacity:.8;margin-top:-4px"><span class="v100-el">${t.status === 'ended' ? 'শেষ হয়েছে:' : 'শেষ হবে:'}</span> <span data-no-tr>${esc(endTxt)}</span></small>`}
+    ${lb ? `<div class="v100-lb">${lbHead}${lb}</div>` : ''}
+  </div>`;
+}
+function wireTournamentCards(box, onTabRedraw) {
   box.querySelectorAll('[data-play]').forEach(btn => btn.onclick = () => { sfx.click(); trPlayNow(btn.dataset.play); });
-  box.querySelectorAll('[data-kt]').forEach(btn => btn.onclick = () => { sfx.click(); KO_TAB[btn.dataset.kt] = btn.dataset.kv; openTournaments(); });
+  box.querySelectorAll('[data-kt]').forEach(btn => btn.onclick = () => {
+    sfx.click(); KO_TAB[btn.dataset.kt] = btn.dataset.kv;
+    if (onTabRedraw) onTabRedraw(); else openTournaments();
+  });
   box.querySelectorAll('[data-ko-enter]').forEach(btn => btn.onclick = () => { sfx.unlock(); sfx.click(); enterKnockoutMatch(btn.dataset.koEnter, btn); });
   box.querySelectorAll('[data-join]').forEach(btn => btn.onclick = async () => {
     btn.disabled = true;
     try {
       const res = await cloud.joinTournament(btn.dataset.join);
-      if (res && res.ok) { cloud.setCoins(res.coins); sfx.coin(); toast('✓ টুর্নামেন্টে জয়েন হয়েছে!'); renderProfile(); openTournaments(); }
+      if (res && res.ok) { cloud.setCoins(res.coins); PF_HIST_AT = 0; sfx.coin(); toast('✓ টুর্নামেন্টে জয়েন হয়েছে!'); renderProfile(); openTournaments(); }
       else {
         const why = { coins: `কয়েন কম, আরও ${bn((res && res.need) || 0)} লাগবে`, full: 'সব সিট পূর্ণ হয়ে গেছে', joined: 'আগেই জয়েন আছ', closed: 'টুর্নামেন্ট এখন বন্ধ', ended: 'সময় শেষ' };
         message(why[res && res.reason] || 'জয়েন করা যায়নি।');
@@ -5079,10 +5186,34 @@ function renderTrList(r) {
     btn.disabled = true;
     try {
       const res = await cloud.leaveTournament(btn.dataset.leave);
-      if (res && res.ok) { cloud.setCoins(res.coins); toast('টুর্নামেন্ট থেকে বের হয়েছ (ফি ফেরত)'); renderProfile(); openTournaments(); }
+      if (res && res.ok) { cloud.setCoins(res.coins); PF_HIST_AT = 0; toast('টুর্নামেন্ট থেকে বের হয়েছ (ফি ফেরত)'); renderProfile(); openTournaments(); }
       else { message('এখন বের হওয়া যাবে না।'); btn.disabled = false; }
     } catch (e) { message(cloudErr(e)); btn.disabled = false; }
   });
+}
+function renderTrList(r) {
+  const box = $('#tr-list');
+  if (!box) return;
+  if (!r || r.on === false) { box.innerHTML = '<p class="v100-empty">টুর্নামেন্ট এখন বন্ধ আছে।</p>'; return; }
+  const items = (r.items || []).filter(t => t.status !== 'ended');
+  const histN = (r.history_count | 0) || (PF_HIST && PF_HIST.summary ? (PF_HIST.summary.total | 0) : 0);
+  const histBtn = `<div class="v100-hist-bar"><button type="button" class="v100-btn hist-go" id="btn-tr-to-hist">📜 আমার টুর্নামেন্ট ইতিহাস দেখো${histN > 0 ? ` (${bn(histN)})` : ''}</button></div>`;
+  if (!items.length) {
+    box.innerHTML = `<p class="v100-empty">এখন কোনো চলমান টুর্নামেন্ট নেই।</p>${histBtn}`;
+    const hb = $('#btn-tr-to-hist');
+    if (hb) hb.onclick = () => { sfx.click(); overlay('tournaments', false); openProfile('tournaments'); };
+    return;
+  }
+  const nowMs = r.server_now ? new Date(r.server_now).getTime() : Date.now();
+  const wpBar = webPushCan() && !webPush.on && !notifOff() && Notification.permission !== 'denied'
+    ? `<div class="v100-wp-bar"><button type="button" class="v100-btn" id="btn-wp-optin">🔔 ম্যাচ ও অফার অ্যালার্ট চালু করো</button></div>`
+    : '';
+  box.innerHTML = wpBar + items.map(t => buildTournamentCardHtml(t, nowMs)).join('') + (histN > 0 ? histBtn : '');
+  const wpBtn = $('#btn-wp-optin');
+  if (wpBtn) wpBtn.onclick = async () => { sfx.click(); wpBtn.disabled = true; await setNotif(true); openTournaments(); };
+  const hb = $('#btn-tr-to-hist');
+  if (hb) hb.onclick = () => { sfx.click(); overlay('tournaments', false); openProfile('tournaments'); };
+  wireTournamentCards(box, () => renderTrList(r));
 }
 async function openTournaments() {
   if (!C.on()) { message('টুর্নামেন্টে খেলতে অনলাইন একাউন্টে ঢোকো।'); return; }

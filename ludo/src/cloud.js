@@ -6,12 +6,12 @@
 //
 // Coins are only for fun inside the game: they can't be cashed out, sent to
 // another player or bet. Every change to them happens in a database function.
-import { CONFIG, cloudConfigured } from './config.js?v=120';
-import { nativeAuth } from './native.js?v=120';
+import { CONFIG, cloudConfigured } from './config.js?v=121';
+import { nativeAuth } from './native.js?v=121';
 const NATIVE_BACK = 'com.ludoadda.aue://auth';   // v80: the app's package on Google Play
 function isNative() { const C = globalThis.Capacitor; return !!(C && (C.isNativePlatform ? C.isNativePlatform() : C.isNative)); }
 
-const SCRIPT = new URL('../vendor/supabase.min.js?v=120', import.meta.url).href;
+const SCRIPT = new URL('../vendor/supabase.min.js?v=121', import.meta.url).href;
 const SEEN_KEY = 'ludo:notif-seen';
 
 function loadScript(src) {
@@ -289,6 +289,7 @@ export const cloud = {
   dailyChallenges() { return this.rpc('daily_challenges_list'); },
   claimDailyChallenge(id) { return this.rpc('claim_daily_challenge', { p_id: id }); },
   tournaments() { return this.rpc('tournaments_list'); },
+  tournamentHistory(limit = 20) { return this.rpc('my_tournament_history', { p_limit: limit }); },
   joinTournament(id) { return this.rpc('join_tournament', { p_id: id }); },
   leaveTournament(id) { return this.rpc('leave_tournament', { p_id: id }); },
   knockoutCheckin(matchId) { return this.rpc('knockout_checkin', { p_match_id: matchId }); },
