@@ -2109,7 +2109,7 @@ function editTournament(t) {
 
       <label id="mt-mode-lbl">খেলার মোড<select id="mt-mode">${Object.entries(TR_MODE).map(([k, v]) => `<option value="${k}" ${k === x.mode ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label>খেলার ধরন (Variant)<select id="mt-var">${Object.entries(TR_VAR).map(([k, v]) => `<option value="${k}" ${k === (x.variant || 'classic') ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-      <label>জয়ের নিয়ম<select id="mt-win">${Object.entries(TR_WIN).map(([k, v]) => `<option value="${k}" ${k === (x.win_rule || 'classic') ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label id="mt-win-lbl">জয়ের নিয়ম<select id="mt-win">${Object.entries(TR_WIN).map(([k, v]) => `<option value="${k}" ${k === (x.win_rule || 'classic') ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label id="mt-max-lbl">সর্বোচ্চ খেলোয়াড়<input id="mt-max" type="number" min="2" max="1000" value="${x.max_players || 16}"></label>
 
       <div id="mt-ko-box" class="full td-form-grid" style="padding:12px;border-radius:14px;background:#ffffff08;border:1px solid #fbbf2444">
@@ -2144,6 +2144,7 @@ function editTournament(t) {
       m.querySelector('#mt-gc-lbl').style.display = isWC ? '' : 'none';
       m.querySelector('#mt-apg-lbl').style.display = isWC ? '' : 'none';
       m.querySelector('#mt-max-lbl').style.display = isKO ? 'none' : '';
+      m.querySelector('#mt-win-lbl').classList.toggle('full', isKO);
     };
     const applyPlan = (plan, engine, usage) => {
       if (!plan) return;

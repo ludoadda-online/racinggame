@@ -2913,13 +2913,11 @@ body.has-banner.ingame .ko-float { top: calc(var(--banner-h, 60px) + 56px + var(
 
 /* v131: All-Mode World Cup Tournaments UI (WebView-safe) */
 .tr-mode-filter {
-  display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px;
-  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 2px 0 6px;
 }
-.tr-mode-filter::-webkit-scrollbar { display: none; }
 :is(.sheet.v100-sheet) .tr-mode-filter button {
-  flex: 0 0 auto; padding: 6px 11px !important; border-radius: 999px !important;
-  font-size: 12px !important; font-weight: 800 !important;
+  flex: 0 0 auto; padding: 5px 9px !important; border-radius: 999px !important;
+  font-size: 11.5px !important; font-weight: 800 !important;
   background: rgba(255,255,255,.10) !important; color: #e2e8f0 !important;
   border: 1px solid rgba(255,255,255,.18) !important; box-shadow: none !important;
   cursor: pointer; white-space: nowrap;
