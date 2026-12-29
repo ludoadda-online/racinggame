@@ -1,27 +1,27 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
-import * as R from './rules.js?v=113';
-import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=113';
-import { Board, PAL } from './board.js?v=113';
-import { sfx, sound, setSound } from './sound.js?v=113';
-import { chooseMove } from './bot.js?v=113';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=113';
-import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=113';
-import { music } from './music.js?v=113';
-import { VoiceHost, VoiceClient } from './voice.js?v=113';
-import { cloud } from './cloud.js?v=113';
-import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=113';
-import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=113';
-import * as FV from './funvoice.js?v=113';
-import { CONFIG } from './config.js?v=113';
-import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=113';
-import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=113';
-import { fillAbout } from './about.js?v=113';
-import { probe, Door } from './match.js?v=113';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=113';
-import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=113';
-import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=113';
-import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=113';
-import { webPush } from './webpush.js?v=113';
+import * as R from './rules.js?v=114';
+import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=114';
+import { Board, PAL } from './board.js?v=114';
+import { sfx, sound, setSound } from './sound.js?v=114';
+import { chooseMove } from './bot.js?v=114';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=114';
+import { settings, setSetting, duckMusic, audioCtx, setAway } from './audio.js?v=114';
+import { music } from './music.js?v=114';
+import { VoiceHost, VoiceClient } from './voice.js?v=114';
+import { cloud } from './cloud.js?v=114';
+import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=114';
+import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=114';
+import * as FV from './funvoice.js?v=114';
+import { CONFIG } from './config.js?v=114';
+import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=114';
+import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=114';
+import { fillAbout } from './about.js?v=114';
+import { probe, Door } from './match.js?v=114';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=114';
+import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=114';
+import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=114';
+import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=114';
+import { webPush } from './webpush.js?v=114';
 
 const $ = s => document.querySelector(s);
 // 3D dice: a cube with six faces; PIPS lists which of the 3x3 dots each face shows
@@ -950,9 +950,9 @@ const game = {
       if (koRes) {
         const rName = koMeta.round ? koRoundName(koMeta.round, koMeta.max_round || koMeta.round) : 'নকআউট ম্যাচ';
         krHero.className = `ko-res-hero${won ? ' won' : ''}`;
-        krHero.innerHTML = `<span class="kr-t">${won ? '🏆 ব্র্যাকেট রাউন্ড জয়!' : '⚔️ টুর্নামেন্ট ম্যাচ শেষ'}</span>
+        krHero.innerHTML = `<span class="kr-t">${won ? '🏆 গ্রুপ রাউন্ড জয়!' : '⚔️ টুর্নামেন্ট ম্যাচ শেষ'}</span>
           <span class="kr-s">${esc(koMeta.title || 'টুর্নামেন্ট')} · ${rName}${koMeta.slot ? ` #${bn(koMeta.slot)}` : ''}</span>
-          <span class="kr-p">${won ? 'পরের রাউন্ডে এগিয়ে গেছ — ব্র্যাকেটে সময় ও প্রতিপক্ষ দেখো' : 'চূড়ান্ত ফলাফল ও প্রাইজ আপডেট ব্র্যাকেটে দেখো'}</span>`;
+          <span class="kr-p">${won ? 'পরের রাউন্ডে এগিয়ে গেছ — গ্রুপে সময় ও প্রতিপক্ষ দেখো' : 'চূড়ান্ত ফলাফল ও প্রাইজ আপডেট গ্রুপে দেখো'}</span>`;
       } else {
         krHero.className = 'ko-res-hero hidden';
         krHero.innerHTML = '';
@@ -960,7 +960,7 @@ const game = {
     }
     const canAgain = koRes || !S.client;
     $('#btn-again').classList.toggle('hidden', !canAgain);
-    $('#btn-again').textContent = koRes ? '🏆 ব্র্যাকেট দেখো' : S.kind === 'host' ? 'আবার খেলো (রুমে ফেরো)' : 'আবার খেলো';
+    $('#btn-again').textContent = koRes ? '🏆 গ্রুপ দেখো' : S.kind === 'host' ? 'আবার খেলো (রুমে ফেরো)' : 'আবার খেলো';
     overlay('result', true);
     setBanner(watching() ? 'খেলা শেষ, আবার শুরু হলে এখানেই দেখবে' : S.kind === 'client' ? 'হোস্ট চাইলে আবার শুরু করবে' : 'খেলা শেষ');
   },
@@ -4657,7 +4657,7 @@ async function claimKoOpponentLeft() {
     const r = await cloud.knockoutComplete(tm.id, true);
     await syncTourneyDot(true);
     if (r && r.ok) {
-      message('🏆 প্রতিপক্ষ ম্যাচ ছেড়ে চলে গেছে! তুমি এই রাউন্ডে জিতেছ — পরের রাউন্ড ব্র্যাকেটে দেখো।', () => { goHome(); openTournaments(); });
+      message('🏆 প্রতিপক্ষ ম্যাচ ছেড়ে চলে গেছে! তুমি এই রাউন্ডে জিতেছ — পরের রাউন্ড গ্রুপে দেখো।', () => { goHome(); openTournaments(); });
       return;
     }
   } catch {}
@@ -4685,7 +4685,7 @@ function maybeCompleteKnockout(won = false, st = null) {
       try {
         const r = await cloud.knockoutComplete(tm.id, claimWin);
         if (r && r.ok) {
-          const msg = r.won ? '🏆 ব্র্যাকেট ম্যাচ জিতেছ! পরের রাউন্ড এখন প্রস্তুত!' : 'ম্যাচ শেষ — টুর্নামেন্ট ব্র্যাকেটে ফলাফল দেখো।';
+          const msg = r.won ? '🏆 গ্রুপ ম্যাচ জিতেছ! পরের রাউন্ড এখন প্রস্তুত!' : 'ম্যাচ শেষ — টুর্নামেন্ট গ্রুপে ফলাফল দেখো।';
           const kr = $('#ko-res-hero .kr-p');
           if (kr) kr.textContent = msg;
           toast(msg);
@@ -4742,7 +4742,7 @@ function renderKnockoutCard(t, nowMs, ST, endTxt, tt, joinBtn) {
         <div class="ko-note">${bn(t.checkin_minutes || 5)} মিনিটের মধ্যে না ঢুকলে প্রতিপক্ষ Walkover জয় পাবে।</div>` : ''}
     </div>`;
   } else if (t.status === 'live') {
-    myHtml = `<div class="ko-note">${me ? 'তোমার পরের ম্যাচের অপেক্ষা…' : 'ব্র্যাকেট লক হয়ে গেছে — লাইভ ম্যাচ দেখো!'}</div>`;
+    myHtml = `<div class="ko-note">${me ? 'তোমার পরের ম্যাচের অপেক্ষা…' : 'গ্রুপ লক হয়ে গেছে — লাইভ ম্যাচ দেখো!'}</div>`;
   }
 
   // Group bracket matches by round + build Round Timetable strip
@@ -4771,7 +4771,7 @@ function renderKnockoutCard(t, nowMs, ST, endTxt, tt, joinBtn) {
         <div class="ko-m-p${m.winner_uid && m.winner_uid === m.p2_uid ? ' win' : ''}"><span>${esc(m.p2_name || (m.status === 'bye' ? 'BYE' : 'TBD'))}</span>${m.winner_uid && m.winner_uid === m.p2_uid ? '<span>🏆</span>' : ''}</div>
       </div>`;
     }).join('')}</div>`;
-  }).join('')}</div>` : `<div class="ko-note">শুরুর সময় হলেই অটো শাফল করে A vs B ব্র্যাকেট তৈরি হবে।</div>`;
+  }).join('')}</div>` : `<div class="ko-note">শুরুর সময় হলেই অটো শাফল করে A vs B গ্রুপ তৈরি হবে।</div>`;
 
   const meBar = (t.status === 'ended' && me)
     ? `<div class="v105-me"><span>${me.prize_won > 0 ? `🎉 তুমি #${bn(me.rank)} হয়েছ!` : `টুর্নামেন্ট শেষ`}</span><b>${me.prize_won > 0 ? `+${bn(me.prize_won)} কয়েন` : ''}</b></div>`
@@ -4782,7 +4782,7 @@ function renderKnockoutCard(t, nowMs, ST, endTxt, tt, joinBtn) {
     <div class="v105-chips"><span class="v105-mode ko-fmt">⚔️ নকআউট · 1v1</span><span class="v105-mode">${bn(t.round_minutes || 30)} মিঃ/রাউন্ড</span><span class="v105-split">${splitTxt}</span></div>
     <div class="v100-meta"><span class="v100-m">${ico3d('coin')} পুরস্কার: <b>${bn(t.prize_pool)} কয়েন</b></span><span class="v100-m">${ico3d('ticket')} এন্ট্রি: <b>${t.entry_fee > 0 ? bn(t.entry_fee) : 'ফ্রি'}</b></span><span class="v100-m">${ico3d('users')} ${bn(t.joined_count)}/${bn(t.bracket_size || t.max_players)}</span></div>
     ${meBar}
-    ${ms.length ? `<div class="ko-tabs"><button data-kt="${esc(t.id)}" data-kv="my" class="${tab === 'my' ? 'on' : ''}">⚔️ আমার ম্যাচ</button><button data-kt="${esc(t.id)}" data-kv="br" class="${tab === 'br' ? 'on' : ''}">🏆 ব্র্যাকেট</button></div>${tab === 'my' ? myHtml : brHtml}` : brHtml}
+    ${ms.length ? `<div class="ko-tabs"><button data-kt="${esc(t.id)}" data-kv="my" class="${tab === 'my' ? 'on' : ''}">⚔️ আমার ম্যাচ</button><button data-kt="${esc(t.id)}" data-kv="br" class="${tab === 'br' ? 'on' : ''}">🏆 গ্রুপ</button></div>${tab === 'my' ? myHtml : brHtml}` : brHtml}
     ${t.status === 'open' ? `<div class="v100-row"><small class="v100-time v100-m">${ico3d('clock')} <span>${trCountdown(t, nowMs)}</span></small>${joinBtn}</div>` : `<small class="v100-time" style="opacity:.8">${ico3d('clock')} <span class="v100-el">শেষ হবে:</span> <span data-no-tr>${esc(endTxt)}</span></small>`}
   </div>`;
 }

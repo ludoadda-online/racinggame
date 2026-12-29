@@ -2,10 +2,10 @@
 // in Supabase (Authentication > Users), and works only for accounts listed in
 // the admins table. The database itself checks every change (row level
 // security), so this page can be public without risk.
-import { CONFIG, cloudConfigured } from '../src/config.js?v=113';
-import { Board, PAL } from '../src/board.js?v=113';
-import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=113';
-import { startLang, loc, tr } from './i18n.js?v=113';
+import { CONFIG, cloudConfigured } from '../src/config.js?v=114';
+import { Board, PAL } from '../src/board.js?v=114';
+import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=114';
+import { startLang, loc, tr } from './i18n.js?v=114';
 // v55: English by default, Bangla by the switch in the top bar
 await startLang();
 
@@ -160,7 +160,7 @@ function countUp(el, to, fmt = num) {
 async function boot() {
   if (!cloudConfigured()) { $('#setup').classList.remove('hidden'); $$('#login-form input, #btn-login').forEach(e => { e.disabled = true; }); return; }
   $('#btn-login').disabled = true;
-  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../vendor/supabase.min.js?v=113'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = '../vendor/supabase.min.js?v=114'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
   sb = globalThis.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { storageKey: 'ludo-admin', persistSession: true, autoRefreshToken: true } });
   const { data: { session } } = await sb.auth.getSession();
   $('#btn-login').disabled = false;
@@ -1630,7 +1630,7 @@ function editChallenge(x) {
 if ($('#btn-new-challenge')) $('#btn-new-challenge').onclick = () => editChallenge(null);
 LOAD.challenges = loadChallenges;
 
-const TR_FMT = { leaderboard: 'লিডারবোর্ড', knockout: 'নকআউট ব্র্যাকেট (A vs B)' };
+const TR_FMT = { leaderboard: 'লিডারবোর্ড', knockout: 'নকআউট গ্রুপ (A vs B)' };
 const TM_ST = { pending: 'অপেক্ষায়', checkin: 'চেক-ইন', playing: 'চলছে', done: 'শেষ', walkover: 'Walkover', bye: 'BYE', double_no_show: 'No-Show' };
 const TR_COIN = '<span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c4,#f59e0b 65%,#b45309);vertical-align:-1px;margin-right:3px;box-shadow:0 0 0 1px #fde04766"></span>';
 let _trAutoTimer = null;
@@ -1672,7 +1672,7 @@ async function loadTournaments() {
       const ms = isKO ? (t.matches || []) : [];
       const maxR = ms.reduce((a, m) => m.round > a ? m.round : a, 1);
       const koHtml = ms.length ? `<div style="border-top:1px solid #ffffff1c;padding-top:8px;display:flex;flex-direction:column;gap:5px;font-size:12px">
-        <b style="color:#fde68a">⚔️ ব্র্যাকেট ম্যাচ কনসোল (${ms.length})</b>
+        <b style="color:#fde68a">⚔️ গ্রুপ ম্যাচ কনসোল (${ms.length})</b>
         ${ms.map(m => {
           const openM = m.status === 'checkin' || m.status === 'playing' || (m.status === 'pending' && m.p1_uid && m.p2_uid);
           const canRS = m.status === 'pending' || m.status === 'checkin';
@@ -1696,7 +1696,7 @@ async function loadTournaments() {
             ${!closed && !t.bracket_locked ? `<button data-ed-tr="${esc(t.id)}">এডিট</button>` : ''}
             ${!closed ? `<button data-push-tr="${esc(t.id)}">📲 পুশ</button>` : ''}
             ${t.status === 'draft' ? `<button data-st-tr="${esc(t.id)}" data-st="open">Open করো</button>` : ''}
-            ${isKO && (t.status === 'draft' || t.status === 'open') && !t.bracket_locked ? `<button class="primary" data-ko-start="${esc(t.id)}">⚡ ব্র্যাকেট শুরু</button>` : ''}
+            ${isKO && (t.status === 'draft' || t.status === 'open') && !t.bracket_locked ? `<button class="primary" data-ko-start="${esc(t.id)}">⚡ গ্রুপ শুরু</button>` : ''}
             ${!isKO && (t.status === 'draft' || t.status === 'open') ? `<button class="primary" data-st-tr="${esc(t.id)}" data-st="live">Live করো</button>` : ''}
             ${!closed ? `<button class="primary" data-fin-tr="${esc(t.id)}">🏁 শেষ ও পুরস্কার দাও</button><button data-can-tr="${esc(t.id)}">বাতিল ও রিফান্ড</button>` : ''}
           </div>
@@ -1729,9 +1729,9 @@ async function loadTournaments() {
       toast('স্ট্যাটাস আপডেট হয়েছে'); loadTournaments();
     });
     box.querySelectorAll('[data-ko-start]').forEach(b => b.onclick = async () => {
-      if (!confirm('জয়েন করা প্লেয়ারদের শাফল করে অফিশিয়াল নকআউট ব্র্যাকেট তৈরি করবে?')) return;
+      if (!confirm('জয়েন করা প্লেয়ারদের শাফল করে অফিশিয়াল নকআউট গ্রুপ তৈরি করবে?')) return;
       const res = await rpc('admin_start_knockout', { p_id: b.dataset.koStart });
-      toast(res.ok ? `ব্র্যাকেট তৈরি হয়েছে! (${num(res.players)} জন, ${num(res.rounds)} রাউন্ড)` : ('হয়নি: ' + (res.reason || '')), !res.ok);
+      toast(res.ok ? `গ্রুপ তৈরি হয়েছে! (${num(res.players)} জন, ${num(res.rounds)} রাউন্ড)` : ('হয়নি: ' + (res.reason || '')), !res.ok);
       loadTournaments();
     });
     box.querySelectorAll('[data-rs-m]').forEach(b => b.onclick = () => {
@@ -1782,7 +1782,7 @@ function editTournament(t) {
     <label>নাম<input id="mt-title" value="${esc(x.title)}" placeholder="যেমন: শুক্রবারের মেগা কাপ"></label>
     <label>ফরম্যাট<select id="mt-fmt">${Object.entries(TR_FMT).map(([k, v]) => `<option value="${k}" ${k === (x.format || 'leaderboard') ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <div id="mt-ko-box" style="display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;background:#ffffff0d;border:1px solid #fbbf2444">
-      <label>ব্র্যাকেট সাইজ<select id="mt-bs">${[4, 8, 16, 32].map(v => `<option value="${v}" ${v === (x.bracket_size || 8) ? 'selected' : ''}>${v} প্লেয়ার</option>`).join('')}</select></label>
+      <label>গ্রুপ সাইজ<select id="mt-bs">${[4, 8, 16, 32].map(v => `<option value="${v}" ${v === (x.bracket_size || 8) ? 'selected' : ''}>${v} প্লেয়ার</option>`).join('')}</select></label>
       <label>সর্বনিম্ন প্লেয়ার (কম হলে অটো রিফান্ড)<input id="mt-min" type="number" min="2" max="32" value="${x.min_players || 4}"></label>
       <label>প্রতি রাউন্ডের সময় (মিনিট)<input id="mt-rmin" type="number" min="5" max="1440" value="${x.round_minutes || 30}"></label>
       <label>চেক-ইন টাইম / Walkover (মিনিট)<input id="mt-cmin" type="number" min="1" max="60" value="${x.checkin_minutes || 5}"></label>

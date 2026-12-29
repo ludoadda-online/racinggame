@@ -5,11 +5,11 @@
 // To add a language: make src/lang/xx.js like en.js and add it to LANGS.
 // v50: Hindi and Urdu too. Urdu reads right to left: its text runs that way, the board and buttons stay put.
 // v83: Arabic, right to left like Urdu.
-export const LANGS = { bn: { name: 'বাংলা', file: null }, en: { name: 'English', file: './lang/en.js?v=113' }, hi: { name: 'हिन्दी', file: './lang/hi.js?v=113' }, ur: { name: 'اردو', file: './lang/ur.js?v=113', rtl: true }, ar: { name: 'العربية', file: './lang/ar.js?v=113', rtl: true } };
+export const LANGS = { bn: { name: 'বাংলা', file: null }, en: { name: 'English', file: './lang/en.js?v=114' }, hi: { name: 'हिन्दी', file: './lang/hi.js?v=114' }, ur: { name: 'اردو', file: './lang/ur.js?v=114', rtl: true }, ar: { name: 'العربية', file: './lang/ar.js?v=114', rtl: true } };
 const KEY = 'ludo:lang';
 let lang = 'bn', dict = null, words = null, rules = [], observer = null, started = false, latin = [], touched = false;
 // v56: English words left in the text (AI, Google, SMS, vs…) in the language's own script, so a language has no words from another
-const LATIN_FILE = { bn: './lang/bn.js?v=113' };
+const LATIN_FILE = { bn: './lang/bn.js?v=114' };
 
 export function getLang() { return lang; }
 export function savedLang() {
