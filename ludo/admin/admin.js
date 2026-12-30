@@ -1827,12 +1827,18 @@ function renderTournaments() {
     const openCnt = all.filter(t => t.status === 'open' || t.status === 'draft').length;
     const joinedTot = all.reduce((s, t) => s + (+t.joined_count || 0), 0);
     const feesTot = all.reduce((s, t) => s + (+t.fees_collected || 0), 0);
+    const prizesPaid = all.reduce((s, t) => s + (t.leaders || []).reduce((ps, l) => ps + (+l.prize_won || 0), 0), 0);
+    const endedCnt = all.filter(t => t.status === 'ended').length;
+    const cancelCnt = all.filter(t => t.status === 'cancelled').length;
+    const netPool = feesTot - prizesPaid;
     const activeMatches = all.reduce((s, t) => s + (t.matches || []).filter(m => m.status === 'playing' || m.status === 'checkin').length, 0);
     kpis(kpiEl, [
       [liveCnt, 'চলমান লাইভ', 'play', '#ff4f6d', '#ffc83d', num, `${num(activeMatches)}টি ম্যাচ সক্রিয়`],
       [openCnt, 'খোলা / ড্রাফট', 'tournaments', '#22c87a', '#22d3ee', num, 'আসন্ন টুর্নামেন্ট'],
       [joinedTot, 'মোট অংশগ্রহণ', 'players', '#8b5cf6', '#4f8cff', num, `মোট ${num(all.length)}টি টুর্নামেন্ট`],
       [feesTot, 'মোট ফি সংগ্রহ', 'coin', '#ffb020', '#ff6a3d', num, 'অ্যাডমিন পুল'],
+      [prizesPaid, 'পুরস্কার বিতরণ', 'events', '#ec4899', '#8b5cf6', num, `নিট: ${netPool >= 0 ? '+' : ''}${num(netPool)}`],
+      [endedCnt, 'শেষ টুর্নামেন্ট', 'history', '#38bdf8', '#22c87a', num, `${num(cancelCnt)}টি বাতিল`],
     ]);
   }
 
