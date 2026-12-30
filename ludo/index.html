@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap"></noscript>
-<link rel="stylesheet" href="style.css?v=141">
+<link rel="stylesheet" href="style.css?v=142">
 <link rel="modulepreload" href="src/app.js?v=141">
 <link rel="modulepreload" href="src/funvoice.js?v=141">
 </head>
@@ -498,19 +498,27 @@
     <div class="sheet profile-sheet pf54">
       <div class="pf-hero">
         <i class="pf-glow"></i>
-        <div class="pf-toprow">
-          <button type="button" class="pf-chip" id="pf-code-chip" title="কোড কপি করো" hidden></button>
-          <div class="pf-toprow-r">
+        <button type="button" class="pf-x" id="btn-profile-x" aria-label="বন্ধ করো"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="pf-hero-grid">
+          <div class="pf-wing pf-wing-l">
+            <div class="pf-lv">
+              <span class="pf-lv-tag" id="pf-lv">লেভেল ১</span>
+              <span class="pf-bar"><i id="pf-bar"></i></span>
+              <small id="pf-xp">০/১০০</small>
+            </div>
+          </div>
+          <div class="pf-center">
+            <div class="pf-ring" id="pf-ring"><span class="pf-av" id="pf-av">🐯</span><button type="button" class="pf-cam" id="pf-cam" aria-label="ছবি বদলাও">📷</button></div>
+          </div>
+          <div class="pf-wing pf-wing-r">
             <span class="pf-chip pf-coin-chip" id="pf-coin-pill"><svg class="ico3d ico3d-sm" aria-hidden="true"><use href="#ico3d-coin"/></svg><b>০</b></span>
-            <button type="button" class="pf-x" id="btn-profile-x" aria-label="বন্ধ করো"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            <button type="button" class="pf-chip pf-id-chip" id="pf-code-chip" title="কোড কপি করো" hidden></button>
           </div>
         </div>
-        <div class="pf-ring" id="pf-ring"><span class="pf-av" id="pf-av">🐯</span><button type="button" class="pf-cam" id="pf-cam" aria-label="ছবি বদলাও">📷</button></div>
         <div class="pf-name-wrap">
           <input id="in-name" maxlength="16" autocomplete="nickname" placeholder="তোমার নাম লেখো" aria-label="তোমার নাম">
           <span class="pf-edit-ic" aria-hidden="true">✏️</span>
         </div>
-        <div class="pf-lv"><span class="pf-lv-tag" id="pf-lv">লেভেল ১</span><span class="pf-bar"><i id="pf-bar"></i></span><small id="pf-xp">০/১০০</small></div>
         <div class="pf-photo-acts" id="pf-photo-acts">
           <button type="button" class="pf-pchip" id="pf-pick">📷 নিজের ছবি দাও</button>
           <button type="button" class="pf-pchip ghost hidden" id="pf-del">ছবি সরাও</button>
