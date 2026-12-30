@@ -4073,6 +4073,138 @@ body.has-banner #ov-profile .pf-av { font-size: 40px; }
   }
 }
 
+/* ============ v146: Pistol Bullet Holes + Crimson Drips + Row 3 Throw Items ============ */
+#ov-pcard .pcard-sheet.v39 .pt-grid { max-height: min(36dvh, 270px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+#ov-pcard .pcard-sheet.v39 .pt-grid button span { font-size: 10.5px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* 3x recoil shake on target avatar */
+.tf-hit-pistol { animation: tfPistolShake .7s ease-out; }
+@keyframes tfPistolShake {
+  0%, 30%, 60% { transform: translate(0, 0) scale(1); }
+  5%, 35%, 65% { transform: translate(-5px, -3px) scale(.92); filter: brightness(1.45); }
+  12%, 42%, 72% { transform: translate(4px, 2px) scale(1.04); filter: brightness(1); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+/* Aiming cartoon pistol + recoil burst */
+.tf-pistol {
+  position: absolute;
+  left: -58%;
+  top: 22%;
+  width: 72%;
+  height: 72%;
+  z-index: 6;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .65));
+  animation: tfPistolAim 1.25s cubic-bezier(.2,.8,.3,1) forwards;
+}
+@keyframes tfPistolAim {
+  0%   { transform: translate(-30px, 12px) rotate(-18deg) scale(.6); opacity: 0; }
+  12%  { transform: translate(0, 0) rotate(-4deg) scale(1.05); opacity: 1; }
+  19%  { transform: translate(-11px, -3px) rotate(-14deg) scale(1.08); } /* shot 1 recoil */
+  32%  { transform: translate(0, 0) rotate(-4deg) scale(1.05); }
+  37%  { transform: translate(-11px, -3px) rotate(-14deg) scale(1.08); } /* shot 2 recoil */
+  50%  { transform: translate(0, 0) rotate(-4deg) scale(1.05); }
+  55%  { transform: translate(-12px, -4px) rotate(-16deg) scale(1.1); }  /* shot 3 recoil */
+  82%  { transform: translate(-2px, 0) rotate(-6deg) scale(1); opacity: 1; }
+  100% { transform: translate(-28px, 10px) rotate(-22deg) scale(.5); opacity: 0; }
+}
+
+/* 3x bright yellow-orange muzzle flash */
+.tf-muzzle {
+  position: absolute;
+  left: 6%;
+  top: 28%;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #fde047 38%, #f97316 68%, transparent 74%);
+  z-index: 7;
+  opacity: 0;
+  pointer-events: none;
+  animation: tfMuzzle .7s linear forwards;
+}
+@keyframes tfMuzzle {
+  0%, 15%, 24%, 34%, 44%, 56%, 100% { opacity: 0; transform: scale(.2); }
+  3%, 26%, 47% { opacity: 1; transform: scale(1.35); }
+  9%, 30%, 52% { opacity: .65; transform: scale(.7); }
+}
+
+/* Bullet hole crater stamped onto avatar */
+.tf-hole {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  pointer-events: none;
+  animation: tfHolePop .14s cubic-bezier(.3,1.8,.5,1) both;
+}
+@keyframes tfHolePop {
+  from { transform: translate(-50%, -50%) scale(2.2); opacity: 0; }
+  to   { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+.tf-crater {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 46% 44%, #09090b 0 42%, #27272a 58%, #7f1d1d 78%, rgba(220, 38, 38, .85) 100%);
+  box-shadow: 0 0 0 1.5px rgba(15, 23, 42, .8), 0 0 8px rgba(239, 68, 68, .75);
+}
+.tf-smoke-p {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(226, 232, 240, .82), transparent 72%);
+  transform: translate(-50%, -50%);
+  animation: tfSmokeUp 1.4s ease-out forwards;
+}
+@keyframes tfSmokeUp {
+  0%   { opacity: .9; transform: translate(-50%, 0) scale(.5); }
+  100% { opacity: 0; transform: translate(-35%, -34px) scale(2.1); }
+}
+
+/* Glossy crimson liquid drip slowly running DOWNWARD from each bullet hole! */
+.tf-blood-drip {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: 5px;
+  height: 0;
+  transform: translateX(-50%);
+  border-radius: 2px 2px 6px 6px;
+  background: linear-gradient(180deg, #991b1b 0%, #dc2626 58%, #ef4444 100%);
+  box-shadow: 0 1px 4px rgba(127, 29, 29, .75);
+  animation: tfBloodRun 2.6s var(--dd, .15s) cubic-bezier(.35,.05,.55,1) forwards;
+}
+.tf-blood-drip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  width: 6.5px;
+  height: 7.5px;
+  border-radius: 50% 50% 55% 55%;
+  transform: translateX(-50%);
+  background: radial-gradient(circle at 35% 30%, #fca5a5 0 22%, #dc2626 55%, #7f1d1d 100%);
+}
+@keyframes tfBloodRun {
+  0%   { height: 0; opacity: 0; }
+  8%   { height: 6px; opacity: 1; }
+  45%  { height: calc(var(--dh, 40px) * .62); opacity: 1; }
+  88%  { height: var(--dh, 40px); opacity: 1; }
+  100% { height: calc(var(--dh, 40px) + 6px); opacity: 0; }
+}
+.tf-juice.red-sp { background: #dc2626 !important; width: 5px !important; height: 5px !important; }
+
+/* Target bullseye slam + crisp comic labels */
+.tf-target { position: absolute; inset: 4%; animation: tfHolePop .28s var(--spring) both; }
+.tf-boing.shot { color: #fef08a; text-shadow: 0 2px 0 #991b1b, 0 0 10px rgba(239, 68, 68, .95); -webkit-text-stroke: .5px #7f1d1d; }
+.tf-boing.love { color: #ffe4e6; text-shadow: 0 2px 0 #be123c, 0 0 10px rgba(244, 63, 94, .9); -webkit-text-stroke: .4px #881337; }
+
 
 
 

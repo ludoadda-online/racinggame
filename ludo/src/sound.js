@@ -146,6 +146,30 @@ export const throwSfx = {
   rainbow() { [523, 587, 659, 784, 880, 1047, 1175].forEach((f, i) => tone(f, 0.3, { type: 'sine', vol: 0.06, at: i * 0.09 })); },
   giftbox() { noise(0.06, { freq: 2500, vol: 0.2 }); tone(220, 0.1, { type: 'square', vol: 0.05, at: 0.05 }); noise(0.12, { freq: 4000, vol: 0.12, at: 0.6 }); [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.06, at: 0.65 + i * 0.08 })); },
   chili() { noise(0.9, { freq: 5600, vol: 0.07 }); tone(1200, 0.5, { type: 'sine', vol: 0.08, at: 0.2, slide: 900 }); wobble(300, 340, 0.5, { type: 'sawtooth', vol: 0.05, at: 0.6, rate: 12, depth: 30 }); },
+  // v146: realistic 3-shot pistol burst (layered sub-thump + sharp gunshot crack + shell casing clink)
+  pistol() {
+    [0, 0.22, 0.44].forEach(at => {
+      tone(190, 0.09, { type: 'sine', vol: 0.42, at, slide: -150 });
+      noise(0.06, { freq: 2400, vol: 0.55, at });
+      noise(0.16, { freq: 1100, vol: 0.34, at: at + 0.015 });
+      noise(0.28, { freq: 520, vol: 0.16, at: at + 0.04 });
+      tone(5200, 0.035, { type: 'triangle', vol: 0.05, at: at + 0.18 + Math.random() * 0.05, slide: -1400 });
+    });
+  },
+  skull() { tone(190, 0.25, { type: 'sawtooth', vol: 0.14, slide: -110 }); noise(0.2, { freq: 420, vol: 0.22, at: 0.05 }); tone(110, 0.4, { type: 'triangle', vol: 0.18, at: 0.18, slide: -45 }); },
+  target() { noise(0.04, { freq: 3400, vol: 0.28 }); tone(1400, 0.09, { type: 'triangle', vol: 0.18, slide: -600 }); tone(360, 0.16, { type: 'sine', vol: 0.2, at: 0.03, slide: -160 }); },
+  muscle() { tone(140, 0.16, { type: 'square', vol: 0.18, slide: -60 }); noise(0.07, { freq: 1200, vol: 0.3 }); tone(420, 0.18, { type: 'triangle', vol: 0.12, at: 0.08, slide: 280 }); },
+  eyes() { [640, 960].forEach((f, i) => tone(f, 0.12, { type: 'sine', vol: 0.1, at: i * 0.11, slide: 180 })); },
+  heart() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.26, { type: 'sine', vol: 0.09, at: i * 0.08 })); },
+  heart_hands() { [587, 740, 880, 1175].forEach((f, i) => tone(f, 0.24, { type: 'triangle', vol: 0.08, at: i * 0.07 })); },
+  handshake() { noise(0.04, { freq: 1800, vol: 0.25 }); tone(520, 0.12, { type: 'triangle', vol: 0.14 }); tone(780, 0.18, { type: 'triangle', vol: 0.12, at: 0.12 }); },
+  smiling_hearts() { [659, 784, 988, 1319].forEach((f, i) => tone(f, 0.22, { type: 'sine', vol: 0.08, at: i * 0.07 })); },
+  salute() { [440, 554, 659, 880].forEach((f, i) => tone(f, 0.14, { type: 'triangle', vol: 0.11, at: i * 0.07 })); },
+  smirk() { wobble(420, 620, 0.18, { type: 'triangle', vol: 0.1, rate: 14, depth: 30 }); },
+  giggle() { [0, 0.12, 0.24].forEach(at => tone(780 + Math.random() * 260, 0.08, { type: 'sine', vol: 0.1, at, slide: 180 })); },
+  rofl() { [0, 0.13, 0.26, 0.39, 0.52].forEach(at => tone(640 + (at * 400), 0.1, { type: 'triangle', vol: 0.1, at, slide: -120 })); },
+  peek_no() { wobble(520, 340, 0.3, { type: 'sine', vol: 0.11, rate: 8, depth: 25 }); },
+  whiteflag() { [523, 440, 349, 294].forEach((f, i) => tone(f, 0.24, { type: 'sine', vol: 0.1, at: i * 0.16 })); },
 };
 
 export const sfx = {

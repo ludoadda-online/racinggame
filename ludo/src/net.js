@@ -63,6 +63,7 @@ export function makeSeats(mode, old = []) {
 export const THROWS = ['egg', 'bomb', 'tomato', 'slipper', 'cry', 'angry', 'kiss', 'laugh',
   'cake', 'balloon', 'snow', 'banana', 'pillow', 'mosquito', 'rose', 'party', 'clap', 'crown', 'sleepy', 'chili',   // v39: 12 more
   'chicken', 'frog', 'duck', 'cat', 'ghost', 'glasses', 'mustache', 'clown', 'tickle', 'disco',   // v40: the laughing tab
+  'pistol', 'skull', 'target', 'muscle', 'eyes', 'heart', 'heart_hands', 'handshake', 'smiling_hearts', 'salute', 'smirk', 'giggle', 'rofl', 'peek_no', 'whiteflag',   // v146: row 3 in every tab (15 unique new throws)
   ...PACK_THROWS.pack_fest.map(t => t[0])];   // v42: the festival pack (only owners can pick them)
 export const THROW_GAP = 3500;
 
