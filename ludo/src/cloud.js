@@ -43,6 +43,7 @@ export const cloud = {
   // v148: serialize start() so concurrent calls on one device never spawn duplicate guest accounts
   _startP: null,
   _reloading: false,
+  _swapping: false,
   _oauthOpening: 0,
   _finishingAuth: false,
   _lastAuthCode: '',
@@ -154,11 +155,11 @@ export const cloud = {
       if (ev === 'PASSWORD_RECOVERY') { emit('recovery'); return; }
       if (!session || !session.user) return;
       if (this.uid && session.user.id !== this.uid) {
-        if (this._reloading) return;
-        this._reloading = true;
-        location.reload();
+        if (!this.ready) { this.uid = session.user.id; this.user = session.user; return; }
+        // v154: smooth in-place account swap — zero jarring full-page reload
+        this.swapAccount(session).catch(() => { if (!this._reloading) { this._reloading = true; location.reload(); } });
         return;
-      }   // another account: start fresh with it
+      }
       this.user = session.user;
       if (ev === 'USER_UPDATED' || ev === 'SIGNED_IN' || ev === 'TOKEN_REFRESHED') emit('account', this.account());
     });
@@ -170,6 +171,36 @@ export const cloud = {
   async signInGoogle() { return this.oauth(this.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: this.backUrl(), skipBrowserRedirect: isNative() } })); },
   // v53: a Google ID token from one-tap (website) or Android's account picker. A guest keeps the same
   // account and coins; a Google account that already has a game account signs in to that one instead.
+  // v154: swap guest -> signed-in account (or between accounts) smoothly without reloading the whole app
+  async swapAccount(session) {
+    if (!session || !session.user) return;
+    if (this._swapping || this._reloading) return;
+    if (this.uid === session.user.id && this.ready) {
+      this.user = session.user;
+      emit('account', this.account());
+      return;
+    }
+    this._swapping = true;
+    try {
+      if (this._ch) { try { this.sb.removeChannel(this._ch); } catch {} this._ch = null; }
+      this._cache.clear();
+      this._inflight.clear();
+      this._liveAt = 0;
+      this.notes = [];
+      this.banned = false;
+      this.uid = session.user.id;
+      this.user = session.user;
+      // Fetch the signed-in account's real profile without overwriting name/avatar with guest defaults
+      await this.saveProfile({ platform: isNative() ? 'android' : 'web' });
+      this.ready = true;
+      await Promise.allSettled([this.loadNotes(), this.refreshLive(true)]);
+      this.listen();
+      emit('account', this.account());
+      emit('switched', this.account());
+    } finally {
+      this._swapping = false;
+    }
+  },
   async googleToken(token, nonce, { switchOk = true } = {}) {
     if (this.isGuest()) {
       try {
@@ -182,8 +213,9 @@ export const cloud = {
         if (!switchOk) { const x = new Error('identity_already_exists'); x.code = 'identity_already_exists'; throw x; }
       }
     }
-    await this.authCall(this.sb.auth.signInWithIdToken({ provider: 'google', token, nonce }));
-    return { switched: true };   // another account: the page reloads into it
+    const d = await this.authCall(this.sb.auth.signInWithIdToken({ provider: 'google', token, nonce }));
+    if (d && d.session) await this.swapAccount(d.session);
+    return { switched: true };
   },
   // in the Android app Google opens in a browser tab, and comes back to the app with a code
   // v148: guard against rapid double-taps launching two OAuth tabs and duplicate appUrlOpen callbacks

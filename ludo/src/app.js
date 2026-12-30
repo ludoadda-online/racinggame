@@ -8,7 +8,7 @@ import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, 
 import { settings, setSetting, duckMusic, audioCtx, setAway, bus } from './audio.js?v=130';
 import { music } from './music.js?v=130';
 import { VoiceHost, VoiceClient } from './voice.js?v=130';
-import { cloud } from './cloud.js?v=151';
+import { cloud } from './cloud.js?v=154';
 import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=130';
 import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=130';
 import * as FV from './funvoice.js?v=141';
@@ -4633,6 +4633,18 @@ async function cloudStart() {
   });
   cloud.on('recovery', () => openAuth('newpass', { recovery: true }));
   cloud.on('account', () => { refreshHome(); renderAccountCard(); });
+  // v154: smooth in-place account switch (no blank WebView refresh)
+  cloud.on('switched', a => {
+    store.del('linking'); store.del('gswitch'); store.del('no_auto_pg');
+    cloudProfile.sent = false; cloudProfile.langSent = false;
+    overlay('auth', false);
+    if (cloud.profile && cloud.profile.name) { PROFILE.name = cloud.profile.name; saveProfile(PROFILE); }
+    else if (a && !a.guest && !PROFILE.name && a.name) { PROFILE.name = a.name.slice(0, 16); saveProfile(PROFILE); }
+    cloudUI(); notesBadge(); renderProfile(); renderAccountCard(); refreshHome();
+    sfx.coin();
+    netbar(a && a.google ? 'Google দিয়ে লগইন হয়েছে' : 'লগইন হয়েছে', true, 3000);
+    if (typeof refreshTurn === 'function') refreshTurn();
+  });
   cloud.on('notes', () => notesBadge());
   cloud.on('note', n => onNote(n));
   cloud.on('banned', () => { cloudUI(); message('তোমার অনলাইন একাউন্ট বন্ধ করা হয়েছে।' + (botModeOn() || localOn() ? ' তুমি ' + [botModeOn() && 'AI-এর সাথে', localOn() && 'এক ফোনে'].filter(Boolean).join(' আর ') + ' খেলতে পারবে।' : '')); });
