@@ -8,7 +8,7 @@ import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, 
 import { settings, setSetting, duckMusic, audioCtx, setAway, bus } from './audio.js?v=130';
 import { music } from './music.js?v=130';
 import { VoiceHost, VoiceClient } from './voice.js?v=130';
-import { cloud } from './cloud.js?v=148';
+import { cloud } from './cloud.js?v=151';
 import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=130';
 import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=130';
 import * as FV from './funvoice.js?v=141';
@@ -4358,10 +4358,10 @@ function openAuth(view = 'main', opt = {}) {
           if (!failed) return;   // the player closed Google's sheet
           // v58: Android's sheet refused (for example the app's fingerprint isn't added in Google Cloud yet): use the browser instead
         }
-        // v94: in the browser a guest is joined to Google only when they have something to keep. A new guest with
-        // nothing yet goes straight to Google sign-in: one account pick, not "join, already has an account, pick again"
+        // v151: always use direct signInGoogle() for browser OAuth — one click, one redirect for BOTH login and register (never hits identity_already_exists)
+        // Native One Tap / Play Games / Web One Tap still use linkIdentity in-memory first to migrate new guests seamlessly.
         store.set('linking', 'google');
-        try { await (guest && guestHasProgress() ? cloud.linkGoogle() : cloud.signInGoogle()); } catch (e) { store.del('linking'); throw e; }
+        try { await cloud.signInGoogle(); } catch (e) { store.del('linking'); throw e; }
       });
       const em = box.querySelector('#au-email');
       if (em) em.onclick = () => openAuth('login');
@@ -4569,20 +4569,33 @@ async function autoGoogle() {
         store.set('gAsk', Date.now());
         r = await googleOneTap.nativeSignIn(gClient(), false);
       }
-      if (r) await googleDone(r, { switchOk: played === 0, from: 'auto' });
+      if (r) await googleDone(r, { switchOk: true, from: 'auto' });
     } else if (!isNativeApp()) {
-      await googleOneTap.webPrompt(gClient(), { auto: true, context: played > 0 ? 'use' : 'signin', onToken: r => googleDone(r, { switchOk: played === 0, from: 'auto' }).catch(() => {}) });
+      await googleOneTap.webPrompt(gClient(), { auto: true, context: played > 0 ? 'use' : 'signin', onToken: r => googleDone(r, { switchOk: true, from: 'auto' }).catch(() => {}) });
     }
   } catch (e) { console.warn('google auto', e); }
 }
-// v148: never fire an automatic 2nd browser redirect on identity_already_exists — show one clean confirmation sheet instead
+// v151: never trap players behind "এই গুগল একাউন্ট আগেই খোলা" popup — auto-complete via signInGoogle() once if a stale link redirect arrives
 function handleAuthNote() {
   const n = cloud.authNote;
   if (!n) return;
-  cloud.authNote = null; store.del('linking'); store.del('gswitch');
+  cloud.authNote = null; store.del('linking');
   if (/identity_already_exists|email_exists|already.*linked|already exists|already (been )?registered/i.test(n.code + ' ' + n.text)) {
-    openAuth('exists');
-  } else if (!/access_denied/i.test(n.code)) message(authErr({ message: n.text || n.code }));
+    const gs = +store.get('gswitch') || 0;
+    if (!gs || Date.now() - gs > 60000) {
+      store.set('gswitch', Date.now());
+      netbar('তোমার একাউন্টে ঢোকানো হচ্ছে…', true, 3000);
+      cloud.signInGoogle().catch(e => { store.del('gswitch'); message(authErr(e)); });
+      return;
+    }
+    store.del('gswitch');
+    netbar('আবার Google বাটনে চাপ দাও', false, 3000);
+  } else if (!/access_denied/i.test(n.code)) {
+    store.del('gswitch');
+    message(authErr({ message: n.text || n.code }));
+  } else {
+    store.del('gswitch');
+  }
 }
 function afterAccountReady() {
   const a = cloud.account();

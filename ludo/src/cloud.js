@@ -177,8 +177,8 @@ export const cloud = {
         if (d && d.user) { this.user = d.user; emit('account', this.account()); }
         return { linked: true };
       } catch (e) {
-        // v81: the Google account, or its email, already has a game account: sign in to that one
-        if (!/identity_already_exists|email_exists|already.*linked|already exists|already (been )?registered/i.test(String(e && (e.code || e.message)))) throw e;
+        // v151: if the Google account already exists (or manual linking is disabled), sign straight in to it — never block the player
+        if (!/identity_already_exists|email_exists|already.*linked|already exists|already (been )?registered|manual.?linking|linking.*disabled/i.test(String(e && (e.code || e.message)))) throw e;
         if (!switchOk) { const x = new Error('identity_already_exists'); x.code = 'identity_already_exists'; throw x; }
       }
     }
