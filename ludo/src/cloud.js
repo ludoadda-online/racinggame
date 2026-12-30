@@ -84,8 +84,14 @@ export const cloud = {
       this.loadNotes();
       this.listen();
       clearInterval(this._hb);
-      this._hb = setInterval(() => this.heartbeat(), 60000);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && this.ready) this.heartbeat(); });
+      // v145: visibility-aware heartbeat (90s active, paused while hidden; stays safely under 2-min friends online check)
+      this._hb = setInterval(() => { if (!document.hidden) this.heartbeat(); }, 90000);
+      if (!this._visWired) {
+        this._visWired = true;
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && this.ready && Date.now() - (this._hbAt || 0) >= 30000) this.heartbeat();
+        });
+      }
       emit('ready', this.profile);
       return this.profile;
     } catch (e) {
@@ -262,12 +268,47 @@ export const cloud = {
     this.setProfile(await this.rpc('ensure_profile', { p_name: name || null, p_avatar: avatar || null, p_platform: platform || null }));
     return this.profile;
   },
-  async heartbeat() { try { this.setProfile(await this.rpc('heartbeat')); } catch {} },
+  // v145: lightweight in-memory TTL cache + in-flight deduplication (zero stale writes, instant tab open)
+  _cache: new Map(),
+  _inflight: new Map(),
+  _cached(key, ttlMs, fn, force = false) {
+    const now = Date.now();
+    if (!force) {
+      const hit = this._cache.get(key);
+      if (hit && now - hit.at < ttlMs) return Promise.resolve(hit.val);
+      const pending = this._inflight.get(key);
+      if (pending) return pending;
+    }
+    const p = Promise.resolve().then(fn).then(val => {
+      this._cache.set(key, { at: Date.now(), val });
+      this._inflight.delete(key);
+      return val;
+    }).catch(e => {
+      this._inflight.delete(key);
+      throw e;
+    });
+    this._inflight.set(key, p);
+    return p;
+  },
+  _bust(...keys) { for (const k of keys) { this._cache.delete(k); } },
+  _hbAt: 0,
+  async heartbeat() {
+    if (document.hidden && Date.now() - this._hbAt < 180000) return;
+    this._hbAt = Date.now();
+    try { this.setProfile(await this.rpc('heartbeat')); } catch {}
+  },
 
-  async refreshLive() {
-    try { this.live = (await this.rpc('get_live')) || this.live; } catch {}
-    this.live.config = this.live.config || {};
-    emit('live', this.live);
+  async refreshLive(force = false) {
+    const now = Date.now();
+    if (!force && this._liveAt && now - this._liveAt < 60000 && this.live && this.live.config) return;
+    if (this._liveP) return this._liveP;
+    this._liveP = (async () => {
+      try { this.live = (await this.rpc('get_live')) || this.live; this._liveAt = Date.now(); } catch {}
+      this.live.config = this.live.config || {};
+      emit('live', this.live);
+      this._liveP = null;
+    })();
+    return this._liveP;
   },
   event() { return (this.live.events || [])[0] || null; },
   cfg(k, d) { const v = this.live.config && this.live.config[k]; return v === undefined || v === null ? d : v; },
@@ -283,22 +324,23 @@ export const cloud = {
     const r = await this.rpc('report_game', { p_room: room || null, p_mode: online ? 'online' : 'offline', p_won: !!won, p_captures: captures | 0, p_homes: homes | 0, p_sixes: sixes | 0 });
     if (r && r.ok) { this.profile.played++; if (won) this.profile.won++; this.profile.xp += r.xp || 0; if (r.streak != null) this.profile.win_streak = r.streak; if (r.challenge) this.profile.cday_wins = r.challenge.wins; }
     this.setCoins(r && r.coins);
+    this._bust('dailyChallenges', 'tournaments', 'trHistory');
     return r;
   },
-  // v100: daily challenges & leaderboard tournaments
-  dailyChallenges() { return this.rpc('daily_challenges_list'); },
-  claimDailyChallenge(id) { return this.rpc('claim_daily_challenge', { p_id: id }); },
-  tournaments() { return this.rpc('tournaments_list'); },
-  tournamentHistory(limit = 20) { return this.rpc('my_tournament_history', { p_limit: limit }); },
-  joinTournament(id) { return this.rpc('join_tournament', { p_id: id }); },
-  leaveTournament(id) { return this.rpc('leave_tournament', { p_id: id }); },
-  knockoutCheckin(matchId) { return this.rpc('knockout_checkin', { p_match_id: matchId }); },
-  knockoutComplete(matchId, claimWin = false) { return this.rpc('knockout_complete_match', { p_match_id: matchId, p_claim_win: !!claimWin }); },
-  knockoutForfeit(matchId) { return this.rpc('knockout_forfeit', { p_match_id: matchId }); },
-  sendTeamInvite(tid, toUid) { return this.rpc('send_tourney_team_invite', { p_tid: tid, p_to_uid: toUid }); },
-  respondTeamInvite(invId, accept) { return this.rpc('respond_tourney_team_invite', { p_invite_id: invId, p_accept: !!accept }); },
-  cancelTeamInvite(invId) { return this.rpc('cancel_tourney_team_invite', { p_invite_id: invId }); },
-  myTeamInvites() { return this.rpc('my_tourney_team_invites'); },
+  // v100: daily challenges & leaderboard tournaments (v145: cached + auto-busted on mutations)
+  dailyChallenges(force = false) { return this._cached('dailyChallenges', 20000, () => this.rpc('daily_challenges_list'), force); },
+  claimDailyChallenge(id) { this._bust('dailyChallenges'); return this.rpc('claim_daily_challenge', { p_id: id }); },
+  tournaments(force = false) { return this._cached('tournaments', 12000, () => this.rpc('tournaments_list'), force); },
+  tournamentHistory(limit = 20, force = false) { return this._cached('trHistory', 25000, () => this.rpc('my_tournament_history', { p_limit: limit }), force); },
+  joinTournament(id) { this._bust('tournaments', 'trHistory'); return this.rpc('join_tournament', { p_id: id }); },
+  leaveTournament(id) { this._bust('tournaments', 'trHistory'); return this.rpc('leave_tournament', { p_id: id }); },
+  knockoutCheckin(matchId) { this._bust('tournaments', 'trHistory'); return this.rpc('knockout_checkin', { p_match_id: matchId }); },
+  knockoutComplete(matchId, claimWin = false) { this._bust('tournaments', 'trHistory'); return this.rpc('knockout_complete_match', { p_match_id: matchId, p_claim_win: !!claimWin }); },
+  knockoutForfeit(matchId) { this._bust('tournaments', 'trHistory'); return this.rpc('knockout_forfeit', { p_match_id: matchId }); },
+  sendTeamInvite(tid, toUid) { this._bust('tournaments', 'teamInvites'); return this.rpc('send_tourney_team_invite', { p_tid: tid, p_to_uid: toUid }); },
+  respondTeamInvite(invId, accept) { this._bust('tournaments', 'trHistory', 'teamInvites'); return this.rpc('respond_tourney_team_invite', { p_invite_id: invId, p_accept: !!accept }); },
+  cancelTeamInvite(invId) { this._bust('tournaments', 'teamInvites'); return this.rpc('cancel_tourney_team_invite', { p_invite_id: invId }); },
+  myTeamInvites(force = false) { return this._cached('teamInvites', 15000, () => this.rpc('my_tourney_team_invites'), force); },
   // v34: TURN servers from Cloudflare through our own function (the key stays on the server)
   async turn() {
     if (!this.ready || !this.sb.functions) return null;
@@ -357,13 +399,13 @@ export const cloud = {
     return r;
   },
 
-  // ---- friends ----
-  friends() { return this.rpc('list_friends').then(r => r || []); },
+  // ---- friends (v145: 15s TTL cache, busted on add/respond) ----
+  friends(force = false) { return this._cached('friends', 15000, () => this.rpc('list_friends').then(r => r || []), force); },
   playerCard(uid) { return this.rpc('player_card', { p_user: uid }); },
   friendById(uid) { return this.rpc('friend_by_id', { p_user: uid }); },
   async setCountry(cc, lang) { try { this.setProfile(await this.rpc('set_country', { p_country: cc || null, p_lang: lang || null })); } catch {} },
-  addFriend(code) { return this.rpc('send_friend_request', { p_code: String(code || '').trim().toUpperCase() }); },
-  respond(uid, accept) { return this.rpc('respond_friend', { p_other: uid, p_accept: !!accept }); },
+  addFriend(code) { this._bust('friends'); return this.rpc('send_friend_request', { p_code: String(code || '').trim().toUpperCase() }); },
+  respond(uid, accept) { this._bust('friends'); return this.rpc('respond_friend', { p_other: uid, p_accept: !!accept }); },
   invite(uid, room) { return this.rpc('invite_friend', { p_friend: uid, p_room: room }); },
   challenge(uid, room, variant, entry) { return this.rpc('challenge_friend', { p_friend: uid, p_room: room, p_variant: variant, p_entry: entry | 0 }); },   // v39
   challengeNo(from, room) { return this.rpc('challenge_reply', { p_from: from, p_room: room }); },
@@ -401,23 +443,29 @@ export const cloud = {
         emit('notes', this.notes);
         emit('note', n);
         if (n.kind === 'reward' || n.kind === 'admin') this.heartbeat();
-        if (n.kind === 'event' || n.kind === 'offer') this.refreshLive();
+        if (n.kind === 'event' || n.kind === 'offer') this.refreshLive(true);
       })
       .subscribe();
   },
 
   // ---- live rooms: the host keeps the room's row up to date for the admin panel ----
-  // Called on every change; sends at most about once a second.
+  // v145: throttled to 4s while playing (P2P WebRTC handles live moves) and skips unchanged snapshots (~75% fewer DB writes).
   roomSync(code, mode, status, players, state, entry = 0) {
     if (!this.ready || !code) return;
-    const want = { code, mode, status, players, state, entry: entry | 0 };
-    const r = this._room && this._room.code === code ? this._room : (this._room = { code, sent: 0, timer: null, closed: false });
+    const seq = state && state.seq != null ? state.seq : -1;
+    const sig = `${status}|${seq}|${(players || []).map(p => (p.uid || p.name) + (p.connected ? 1 : 0)).join(',')}`;
+    const r = this._room && this._room.code === code ? this._room : (this._room = { code, sent: 0, timer: null, closed: false, lastSig: '' });
+    if (sig === r.lastSig && r.sent > 0) return;
+    const want = { code, mode, status, players, state, entry: entry | 0, sig };
     r.want = want;
     if (r.timer) return;
-    const wait = Math.max(0, 1000 - (Date.now() - r.sent));
+    const gap = status === 'playing' ? 4000 : 1200;
+    const wait = Math.max(0, gap - (Date.now() - r.sent));
     r.timer = setTimeout(async () => {
       r.timer = null; r.sent = Date.now();
       const w = r.want;
+      if (w.sig === r.lastSig) return;
+      r.lastSig = w.sig;
       try {
         const res = await this.rpc('room_sync', { p_code: w.code, p_mode: w.mode, p_status: w.status, p_players: w.players, p_state: w.state, p_entry: w.entry });
         if (res && res.closed && !r.closed) { r.closed = true; emit('roomClosed', { code, reason: res.reason }); }
@@ -436,6 +484,7 @@ export const cloud = {
     const r = this._room && this._room.code === code ? this._room : (this._room = { code, sent: 0, timer: null, closed: false });
     clearTimeout(r.timer); r.timer = null; r.sent = Date.now();
     r.want = { code, mode, status, players, state, entry: entry | 0 };
+    r.lastSig = `${status}|${state && state.seq != null ? state.seq : -1}|${(players || []).map(p => (p.uid || p.name) + (p.connected ? 1 : 0)).join(',')}`;
     try { return await this.rpc('room_sync', { p_code: code, p_mode: mode, p_status: status, p_players: players, p_state: state, p_entry: entry | 0 }); }
     catch { return null; }
   },

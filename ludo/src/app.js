@@ -8,7 +8,7 @@ import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, 
 import { settings, setSetting, duckMusic, audioCtx, setAway, bus } from './audio.js?v=130';
 import { music } from './music.js?v=130';
 import { VoiceHost, VoiceClient } from './voice.js?v=130';
-import { cloud } from './cloud.js?v=130';
+import { cloud } from './cloud.js?v=145';
 import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=130';
 import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=130';
 import * as FV from './funvoice.js?v=141';
@@ -2340,6 +2340,7 @@ function scheduleTrWake(items) {
 function startKoTicker() {
   if (_koTickT) return;
   _koTickT = setInterval(() => {
+    if (document.hidden) return;   // v145: pause DOM + RPC polling while tab/app is backgrounded
     const nowMs = Date.now() + _srvOffset;
     $$(':is(#ov-tournaments, #pf-tr-list) [data-cd]').forEach(el => {
       const target = +el.dataset.cd;
@@ -2349,7 +2350,7 @@ function startKoTicker() {
       el.classList.toggle('urgent', left > 0 && left < 60000);
     });
     const hitDue = ALL_TR.some(t => t.status === 'open' && t.starts_at && new Date(t.starts_at).getTime() <= nowMs);
-    if (hitDue && Date.now() - _koSyncExpAt > 4000) { _koSyncExpAt = Date.now(); syncTourneyDot(true); }
+    if (hitDue && Date.now() - _koSyncExpAt > 15000) { _koSyncExpAt = Date.now(); syncTourneyDot(true); }
     koLobbyTick();
     renderKoFloat();
   }, 1000);
@@ -2409,7 +2410,7 @@ function syncTourneyDot(force = false) {
   if (!C.on()) return;
   if (!force && Date.now() - _trDotAt < 20000) return;
   _trDotAt = Date.now();
-  cloud.tournaments().then(r => { applyLiveKo(r); }).catch(() => {});
+  cloud.tournaments(force).then(r => { applyLiveKo(r); }).catch(() => {});
 }
 function refreshHome() {
   renderChallenge();
