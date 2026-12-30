@@ -779,10 +779,7 @@ export class Board {
           el('circle', { r: 0.46, class: 'pulse-ring', fill: 'none', stroke: '#ffffff', 'stroke-width': 0.08 }, rg);
         }
       });
-      if (m.to !== undefined) {
-        const [x, y] = spot(m.color, m.to, m.token);
-        el('circle', { cx: x, cy: y, r: 0.3, class: 'target-dot', fill: PAL[m.color].main }, this.hintLayer);
-      }
+      // v149: landing target-dot intentionally hidden per player request (keep movable piece ring & hop)
     }
   }
 

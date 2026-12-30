@@ -1,7 +1,7 @@
 // লুডু আড্ডা: screens, local play and online play over PeerJS (WebRTC).
 import * as R from './rules.js?v=130';
 import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP } from './net.js?v=146';
-import { Board, PAL } from './board.js?v=130';
+import { Board, PAL } from './board.js?v=149';
 import { sfx, sound, setSound } from './sound.js?v=146';
 import { chooseMove } from './bot.js?v=130';
 import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=148';
