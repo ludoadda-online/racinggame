@@ -284,6 +284,7 @@
         </div>
         <div class="card glass turn-card sms-card" id="sms-card" data-sec="login">
           <div class="cfg-h">📩 ফোন লগইনের SMS: নিজের গেটওয়ে</div>
+          <div class="cfg-row sms-toggle-row"><span class="lb">ফোন নম্বর দিয়ে লগইন / সাইনআপ চালু<small>phone_login_enabled · বন্ধ করলে অ্যাপ ও ওয়েবসাইটে ফোন বাটন লুকাবে ও SMS বন্ধ হবে</small></span><label class="toggle"><input type="checkbox" id="sms-phone-on"><i></i></label></div>
           <p class="hint">খেলোয়াড় ফোন নম্বরে লগইন করলে কোডটা এই গেটওয়ে দিয়ে যায়। BulkSMS Dhaka-র জন্য আগে থেকেই সাজানো আছে: শুধু API key আর Sender ID বসাও। API key আর Hook secret শুধু সার্ভারে থাকে, বসানোর পর পুরোটা আর দেখা যায় না।</p>
           <label>API key<input id="sms-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="গেটওয়ের Developer পাতার API key"></label>
           <small class="hint" id="sms-key-st"></small>
@@ -323,6 +324,6 @@
 <div class="drawer hidden" id="drawer"><div class="drawer-card glass" id="drawer-card"></div></div>
 <div class="toast hidden" id="toast"></div>
 
-<script type="module" src="admin.js?v=136"></script>
+<script type="module" src="admin.js?v=150"></script>
 </body>
 </html>

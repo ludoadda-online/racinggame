@@ -1450,6 +1450,8 @@ async function loadConfig() {
   for (const g of groups.filter(g => g.to)) { const el = $(g.to); if (el) el.innerHTML = g.items.map(row).join(''); }
   $('#config-rows').innerHTML = groups.filter(g => !g.to || !$(g.to)).map((g, gi) => `<div class="cfg-group" data-sec="${g.sec || 'app'}" style="--i:${gi}"><div class="cfg-h">${icon(g.ic)}${esc(g.t)}</div>${g.items.map(row).join('')}</div>`).join('');
   cfgSaved = new Map(cfgInputs().map(el => [el.dataset.k, cfgVal(el)]));
+  const sp = $('#sms-phone-on');
+  if (sp) { const pe = $('#config-rows [data-k="phone_login_enabled"]'); sp.checked = pe ? !!pe.checked : !!cfgSaved.get('phone_login_enabled'); }
   cfgDirty(); cfgShow();
 }
 // v55: settings in sections, a search across all of them, and a count of unsaved changes
@@ -1481,7 +1483,28 @@ $$('#cfg-nav button').forEach(b => b.onclick = () => { cfgSec = b.dataset.sec; $
 try { cfgSec = localStorage.getItem('ludo-admin:cfg-sec') || 'game'; } catch {}
 $('#cfg-q').addEventListener('input', cfgShow);
 $('#tab-config').addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k) cfgDirty(); });
-$('#tab-config').addEventListener('change', e => { if (e.target.dataset && e.target.dataset.k) cfgDirty(); });
+$('#tab-config').addEventListener('change', e => {
+  if (e.target.dataset && e.target.dataset.k) {
+    if (e.target.dataset.k === 'phone_login_enabled' && $('#sms-phone-on')) $('#sms-phone-on').checked = !!e.target.checked;
+    cfgDirty();
+  }
+});
+// v150: instant one-tap ON/OFF for phone signup right inside the SMS card
+if ($('#sms-phone-on')) $('#sms-phone-on').addEventListener('change', async e => {
+  const sw = e.target, on = !!sw.checked;
+  sw.disabled = true;
+  try {
+    await q(sb.from('app_config').update({ value: on }).eq('key', 'phone_login_enabled'));
+    const pe = $('#config-rows [data-k="phone_login_enabled"]');
+    if (pe) pe.checked = on;
+    cfgSaved.set('phone_login_enabled', on);
+    cfgDirty();
+    toast(on ? 'ফোন সাইনআপ চালু হয়েছে' : 'ফোন সাইনআপ বন্ধ হয়েছে');
+  } catch (err) {
+    sw.checked = !on;
+    toast('বদলানো যায়নি', true);
+  } finally { sw.disabled = false; }
+});
 $('#btn-cfg-undo').onclick = () => { cfgInputs().forEach(el => { if (!cfgSaved.has(el.dataset.k)) return; const v = cfgSaved.get(el.dataset.k); if (el.dataset.t === 'b') el.checked = !!v; else el.value = v; }); cfgDirty(); };
 const cfgVals = sel => $$(sel).map(el => ({ key: el.dataset.k, value: el.dataset.t === 'b' ? el.checked : Number(el.value) }));
 $('#btn-save-config').onclick = async () => {

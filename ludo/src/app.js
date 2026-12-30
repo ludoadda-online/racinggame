@@ -4369,6 +4369,7 @@ function openAuth(view = 'main', opt = {}) {
       if (ph) ph.onclick = () => openAuth('phone');
     });
   } else if (view === 'phone') {
+    if (!phone) { message('ফোন নম্বর দিয়ে লগইন এখন বন্ধ আছে।'); return; }
     authSheet(`<div class="auth-hero">📱</div><h3>ফোন নম্বর দিয়ে</h3>
       <p class="lead">নম্বরে একটা ৬ সংখ্যার কোড SMS-এ যাবে। ${guest ? 'এখনকার কয়েন আর লেভেল থেকে যাবে।' : ''}</p>
       <label>ফোন নম্বর<input id="au-phone-in" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(opt.phone || '')}"></label>

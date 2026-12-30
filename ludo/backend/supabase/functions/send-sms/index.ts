@@ -110,6 +110,8 @@ Deno.serve(async req => {
   if (req.headers.get('webhook-id')) {
     const secret = cfg.sms_hook_secret || Deno.env.get('SEND_SMS_HOOK_SECRET') || '';
     if (!(await signedBySupabase(req, body, secret))) return hookError('bad signature', 401);
+    const { data: pCfg } = await admin.from('app_config').select('value').eq('key', 'phone_login_enabled').maybeSingle();
+    if (pCfg && (pCfg.value === false || pCfg.value === 'false')) return hookError('Phone login disabled by admin', 403);
     let p: { user?: { phone?: string }; sms?: { otp?: string } };
     try { p = JSON.parse(body); } catch { return hookError('bad request', 400); }
     const phone = p.user && p.user.phone, otp = p.sms && p.sms.otp;
