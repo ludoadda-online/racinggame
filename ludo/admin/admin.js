@@ -5,7 +5,7 @@
 import { CONFIG, cloudConfigured } from '../src/config.js?v=130';
 import { Board, PAL } from '../src/board.js?v=130';
 import { DEFAULT_AI, EVENTS, normalizeAi, speak, canSpeak } from '../src/ai.js?v=130';
-import { startLang, loc, tr } from './i18n.js?v=130';
+import { startLang, loc, tr } from './i18n.js?v=153';
 // v55: English by default, Bangla by the switch in the top bar
 await startLang();
 

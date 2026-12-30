@@ -999,6 +999,7 @@ export const rules = [
   L('টুর্নামেন্ট, রুম কোড বা খেলোয়াড় খোঁজো', 'Search tournament, room code or player'),
   L('সবগুলো', 'All'), L('🔴 লাইভ', '🔴 Live'), L('🟢 খোলা', '🟢 Open'), L('⚪ ড্রাফট', '⚪ Draft'), L('🏁 শেষ / বাতিল', '🏁 Ended / Cancelled'),
   L('চলমান লাইভ', 'Live Now'), L('খোলা / ড্রাফট', 'Open / Draft'), L('মোট অংশগ্রহণ', 'Total Entries'), L('মোট ফি সংগ্রহ', 'Fees Collected'),
+  L('পুরস্কার বিতরণ', 'Prizes Paid'), L('শেষ টুর্নামেন্ট', 'Ended'), L('নিট: ', 'Net: '), L('টি বাতিল', ' cancelled'),
   L('আসন্ন টুর্নামেন্ট', 'Upcoming tournaments'), L('অ্যাডমিন পুল', 'Admin pool'),
   L('⚔️ নকআউট', '⚔️ Knockout'), L('📊 লিডারবোর্ড', '📊 Leaderboard'),
   L('♾️ সময়সীমা নেই', '♾️ No time limit'),
