@@ -40,7 +40,25 @@ export const cloud = {
 
   on(ev, f) { (listeners[ev] = listeners[ev] || []).push(f); },
 
+  // v148: serialize start() so concurrent calls on one device never spawn duplicate guest accounts
+  _startP: null,
+  _reloading: false,
+  _oauthOpening: 0,
+  _finishingAuth: false,
+  _lastAuthCode: '',
+  _lastAuthAt: 0,
+  deviceId() { try { return JSON.parse(localStorage.getItem('ludo:pid') || '""') || ''; } catch { return ''; } },
+
   async start({ name, avatar, platform }) {
+    if (!this.enabled) return null;
+    if (this._startP) return this._startP;
+    if (this.ready && this.profile) return this.profile;
+    this._startP = this._startInner({ name, avatar, platform });
+    try { return await this._startP; }
+    finally { this._startP = null; }
+  },
+
+  async _startInner({ name, avatar, platform }) {
     if (!this.enabled) return null;
     let step = 'script';
     try {
@@ -135,7 +153,12 @@ export const cloud = {
     this.sb.auth.onAuthStateChange((ev, session) => {
       if (ev === 'PASSWORD_RECOVERY') { emit('recovery'); return; }
       if (!session || !session.user) return;
-      if (this.uid && session.user.id !== this.uid) { location.reload(); return; }   // another account: start fresh with it
+      if (this.uid && session.user.id !== this.uid) {
+        if (this._reloading) return;
+        this._reloading = true;
+        location.reload();
+        return;
+      }   // another account: start fresh with it
       this.user = session.user;
       if (ev === 'USER_UPDATED' || ev === 'SIGNED_IN' || ev === 'TOKEN_REFRESHED') emit('account', this.account());
     });
@@ -163,18 +186,38 @@ export const cloud = {
     return { switched: true };   // another account: the page reloads into it
   },
   // in the Android app Google opens in a browser tab, and comes back to the app with a code
+  // v148: guard against rapid double-taps launching two OAuth tabs and duplicate appUrlOpen callbacks
   async oauth(p) {
-    const d = await this.authCall(p);
-    if (isNative() && d && d.url) { if (!(await nativeAuth.open(d.url))) throw new Error('browser'); }
-    return d;
+    if (Date.now() - this._oauthOpening < 2500) return null;
+    this._oauthOpening = Date.now();
+    try {
+      const d = await this.authCall(p);
+      if (isNative() && d && d.url) { if (!(await nativeAuth.open(d.url))) throw new Error('browser'); }
+      return d;
+    } catch (e) { this._oauthOpening = 0; throw e; }
   },
   async finishNativeAuth(url) {
     const u = new URL(url.replace(/^[a-z.]+:\/\//i, 'https://x/'));
     const q = new URLSearchParams(u.search.slice(1) + '&' + u.hash.slice(1));
     nativeAuth.close();
-    if (q.get('error')) { this.authNote = { code: q.get('error_code') || q.get('error'), text: q.get('error_description') || '' }; emit('authnote', this.authNote); return; }
+    if (q.get('error')) {
+      const code = q.get('error_code') || q.get('error');
+      const text = q.get('error_description') || '';
+      const key = 'err:' + code;
+      if (this._lastAuthCode === key && Date.now() - this._lastAuthAt < 5000) return;
+      this._lastAuthCode = key; this._lastAuthAt = Date.now();
+      this._oauthOpening = 0;
+      this.authNote = { code, text };
+      emit('authnote', this.authNote);
+      return;
+    }
     const code = q.get('code');
-    if (code) await this.authCall(this.sb.auth.exchangeCodeForSession(code));
+    if (!code) return;
+    if (this._finishingAuth || (this._lastAuthCode === code && Date.now() - this._lastAuthAt < 15000)) return;
+    this._finishingAuth = true;
+    this._lastAuthCode = code; this._lastAuthAt = Date.now();
+    try { await this.authCall(this.sb.auth.exchangeCodeForSession(code)); }
+    finally { this._finishingAuth = false; this._oauthOpening = 0; }
   },
   // ---------- v54: the player's own photo ----------
   // a small square picture in the public 'avatars' bucket, in the player's own folder
@@ -227,14 +270,20 @@ export const cloud = {
     return d;
   },
   async deleteAccount() {
+    this._reloading = true;
     const ph = this.profile && this.profile.photo;   // v54: the photo goes with the account
     if (ph) await this.sb.storage.from('avatars').remove([ph]).catch(() => {});
     await this.rpc('delete_my_account');
     await this.sb.auth.signOut().catch(() => {});
-    try { localStorage.removeItem('ludo:profile'); } catch {}
+    try { localStorage.removeItem('ludo:profile'); localStorage.removeItem('ludo:gswitch'); localStorage.removeItem('ludo:linking'); } catch {}
     location.reload();
   },
-  async signOut() { await this.sb.auth.signOut().catch(() => {}); location.reload(); },
+  async signOut() {
+    this._reloading = true;
+    try { localStorage.removeItem('ludo:gswitch'); localStorage.removeItem('ludo:linking'); } catch {}
+    await this.sb.auth.signOut().catch(() => {});
+    location.reload();
+  },
 
   // v92: true when the server says the signed-in account doesn't exist any more (not for a network failure)
   async accountGone(e) {

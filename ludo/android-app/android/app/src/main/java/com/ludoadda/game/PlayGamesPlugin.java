@@ -48,12 +48,14 @@ public class PlayGamesPlugin extends Plugin {
     @PluginMethod
     public void serverCode(PluginCall call) {
         String clientId = call.getString("clientId", "");
+        boolean silent = Boolean.TRUE.equals(call.getBoolean("silent", false));
         if (!configured(getContext())) { call.reject("not_configured"); return; }
         if (clientId == null || !clientId.endsWith(".apps.googleusercontent.com")) { call.reject("no_client_id"); return; }
         GamesSignInClient client = PlayGames.getGamesSignInClient(getActivity());
         client.isAuthenticated().addOnCompleteListener(t -> {
             boolean in = t.isSuccessful() && t.getResult() != null && t.getResult().isAuthenticated();
             if (in) { askCode(call, client, clientId); return; }
+            if (silent) { call.reject("not_signed_in"); return; }
             client.signIn().addOnCompleteListener(s -> {
                 boolean ok = s.isSuccessful() && s.getResult() != null && s.getResult().isAuthenticated();
                 if (!ok) { call.reject("cancelled"); return; }

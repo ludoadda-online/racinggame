@@ -4,11 +4,11 @@ import { HostCore, ClientCore, SEAT_COLORS, makeCode, DEFAULT_TIMING, THROW_GAP 
 import { Board, PAL } from './board.js?v=130';
 import { sfx, sound, setSound } from './sound.js?v=146';
 import { chooseMove } from './bot.js?v=130';
-import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=130';
+import { AVATARS, loadProfile, saveProfile, recordGame, providers, isNativeApp, levelOf } from './profile.js?v=148';
 import { settings, setSetting, duckMusic, audioCtx, setAway, bus } from './audio.js?v=130';
 import { music } from './music.js?v=130';
 import { VoiceHost, VoiceClient } from './voice.js?v=130';
-import { cloud } from './cloud.js?v=145';
+import { cloud } from './cloud.js?v=148';
 import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=130';
 import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=130';
 import * as FV from './funvoice.js?v=141';
@@ -4270,6 +4270,7 @@ function renderAccountCard() {
     card.innerHTML = `<span class="ai">${a.google ? G_LOGO : a.email ? '✉️' : '📱'}</span><span class="at"><b>${esc(a.email || a.name || a.phone || 'একাউন্ট')}</b><span class="acc-ok">✓ সেভ করা</span> ${a.google ? 'Google দিয়ে লগইন' : a.email ? 'ইমেইল দিয়ে লগইন' : 'ফোন নম্বর দিয়ে লগইন'}</span><button id="acc-out">লগআউট</button>`;
     card.querySelector('#acc-out').onclick = async () => {
       if (!(await ask('লগআউট করবে? এই ফোনে নতুন অতিথি হিসেবে শুরু হবে। আবার লগইন করলে তোমার কয়েন আর লেভেল ফিরে পাবে।', { ok: 'লগআউট', icon: '👋' }))) return;
+      store.set('no_auto_pg', 1);
       googleOneTap.nativeSignOut(); googleOneTap.webSignOut();
       cloud.signOut();
     };
@@ -4336,6 +4337,7 @@ function openAuth(view = 'main', opt = {}) {
       <button class="link au-later" data-x>পরে করব</button>`, box => {
       const pgb = box.querySelector('#au-pgames');
       if (pgb) pgb.onclick = () => authRun(box, pgb, async () => {
+        store.del('no_auto_pg');
         let code = '';
         try { code = await providers.playgames.serverCode(gClient()); }
         catch (e) { if (/cancel/i.test(String(e && (e.message || e)))) return; throw new Error('Play Games খোলা গেল না। একটু পরে আবার চেষ্টা করো।'); }
@@ -4346,6 +4348,7 @@ function openAuth(view = 'main', opt = {}) {
       });
       const g = box.querySelector('#au-google');
       if (g) g.onclick = () => authRun(box, g, async () => {
+        store.del('no_auto_pg');
         // the app with a client id: Android's account sheet, the token goes straight to Supabase
         if (googleOneTap.native() && gClient() && !gNativeBroken()) {
           let r = null, failed = false;
@@ -4476,6 +4479,7 @@ function openAuth(view = 'main', opt = {}) {
       <button class="g-btn" id="au-google">${G_LOGO}ওই একাউন্টে ঢোকো</button><button data-x>এখানেই থাকি</button>`, box => {
       const g = box.querySelector('#au-google');
       g.onclick = () => authRun(box, g, async () => {
+        store.del('no_auto_pg'); store.del('gswitch');
         const t = opt.token ? opt : null;
         if (t) { await cloud.googleToken(t.token, t.nonce, { switchOk: true }); return; }
         if (googleOneTap.native() && gClient() && !gNativeBroken()) { let r = null; try { r = await googleOneTap.nativeSignIn(gClient(), false); } catch (e) { gNativeFailed(e); } if (r) { await cloud.googleToken(r.token, r.nonce, { switchOk: true }); return; } if (!gNativeBroken()) return; }
@@ -4488,6 +4492,25 @@ function openAuth(view = 'main', opt = {}) {
 const gClient = () => { const v = String(cloud.cfg('google_client_id', '') || '').trim(); return CLIENT_RX.test(v) ? v : ''; };
 const gAutoOn = () => { const v = cloud.cfg('google_auto_login', true); return v !== false && v !== 'false'; };
 let gTried = false;
+let pgAutoRechecked = false;
+async function tryAutoPlayGames() {
+  if (!isNativeApp() || !providers.playgames.available() || !C.on() || !cloud.isGuest() || !gClient() || !gAutoOn() || store.get('no_auto_pg')) return false;
+  try {
+    const st = await providers.playgames.status();
+    pgOn = !!(st && st.configured);
+    if (!pgOn) return false;
+    if (!st.authenticated) return false;
+    const code = await providers.playgames.serverCode(gClient(), true);
+    if (!code) return false;
+    const r = await cloud.playGames(code);
+    if (!r || !r.ok || !r.idToken) return false;
+    await googleDone({ token: r.idToken, nonce: undefined, name: r.name || '' }, { switchOk: true, from: 'auto' });
+    return true;
+  } catch (e) {
+    if (!/not_signed_in|cancel/i.test(String((e && (e.message || e.code)) || e))) console.warn('playgames auto', e);
+    return false;
+  }
+}
 async function googleDone(r, { switchOk, from }) {
   store.set('linking', 'google');
   try {
@@ -4525,10 +4548,20 @@ const gNativeBroken = () => { const f = store.get('gnfail'); return !!f && f.v =
 function gNativeFailed(e) { store.set('gnfail', { v: gNativeKey(), why: String((e && (e.message || e.code)) || e).slice(0, 120), t: Date.now() }); }
 async function autoGoogle() {
   if (gTried || !C.on() || !cloud.isGuest() || !gClient() || !gAutoOn() || curScreen !== 'home') return;
+  if (store.get('no_auto_pg')) return;
   if ($$('.overlay:not(.hidden)').length) return;
   gTried = true;
   const played = (PROFILE.stats && PROFILE.stats.played) || 0;
   try {
+    // v148: Android app silently connects Google Play Games first (upgrades guest in-place when new, zero popup!)
+    if (isNativeApp() && providers.playgames.available()) {
+      const okPg = await tryAutoPlayGames();
+      if (okPg) return;
+      if (pgOn && !pgAutoRechecked) {
+        pgAutoRechecked = true;
+        setTimeout(() => { if (cloud.isGuest() && !store.get('no_auto_pg')) tryAutoPlayGames().catch(() => {}); }, 3000);
+      }
+    }
     if (googleOneTap.native() && !gNativeBroken()) {
       let r = await googleOneTap.nativeSignIn(gClient(), true);   // only accounts that signed in here before
       if (!r && played > 0 && Date.now() - (+store.get('gAsk') || 0) > 3 * 864e5 && curScreen === 'home' && !$$('.overlay:not(.hidden)').length) {
@@ -4541,21 +4574,20 @@ async function autoGoogle() {
     }
   } catch (e) { console.warn('google auto', e); }
 }
-// v81: Google came back with an error. When the Google account (or its email) already has a game account,
-// the one Google button signs straight in to that account (the guest's play on this phone is left), once.
+// v148: never fire an automatic 2nd browser redirect on identity_already_exists — show one clean confirmation sheet instead
 function handleAuthNote() {
   const n = cloud.authNote;
   if (!n) return;
-  cloud.authNote = null; store.del('linking');
+  cloud.authNote = null; store.del('linking'); store.del('gswitch');
   if (/identity_already_exists|email_exists|already.*linked|already exists|already (been )?registered/i.test(n.code + ' ' + n.text)) {
-    if (!store.get('gswitch')) { store.set('gswitch', Date.now()); netbar('তোমার আগের খাতায় ঢোকানো হচ্ছে…', true, 4000); cloud.signInGoogle().catch(e => { store.del('gswitch'); message(authErr(e)); }); return; }
-    store.del('gswitch');
     openAuth('exists');
   } else if (!/access_denied/i.test(n.code)) message(authErr({ message: n.text || n.code }));
 }
 function afterAccountReady() {
   const a = cloud.account();
-  if (!a.guest) store.del('gswitch');
+  const gs = +store.get('gswitch') || 0;
+  if (!a.guest || (gs && Date.now() - gs > 120000)) store.del('gswitch');
+  if (!a.guest) store.del('no_auto_pg');
   if (store.get('linking') && !a.guest) {
     store.del('linking');
     if (!PROFILE.name && a.name) { PROFILE.name = a.name.slice(0, 16); saveProfile(PROFILE); cloud.saveProfile({ name: PROFILE.name }).catch(() => {}); }

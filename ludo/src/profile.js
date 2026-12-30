@@ -70,8 +70,8 @@ export const providers = {
     // silent: only check whether Play Games already signed the player in
     // v77: Play Games is a way into the game's own account: is it built into this app, and is the player in
     async status() { const pg = nativePlugin('PlayGames'); if (!pg || !pg.status) return { configured: false }; try { return await pg.status(); } catch { return { configured: false }; } },
-    // a one-time code for the game's server (signs in to Play Games first if needed)
-    async serverCode(clientId) { const pg = nativePlugin('PlayGames'); if (!pg) throw new Error('unavailable'); const r = await pg.serverCode({ clientId }); return r && r.code; },
+    // a one-time code for the game's server (v148: silent=true never pops UI if Play Games isn't signed in yet)
+    async serverCode(clientId, silent = false) { const pg = nativePlugin('PlayGames'); if (!pg) throw new Error('unavailable'); const r = await pg.serverCode({ clientId, silent: !!silent }); return r && r.code; },
   },
 };
 
