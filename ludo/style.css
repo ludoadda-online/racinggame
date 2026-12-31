@@ -4226,6 +4226,17 @@ body.has-banner #ov-profile .pf-av { font-size: 40px; }
 .tf-boing.shot { color: #fef08a; text-shadow: 0 2px 0 #991b1b, 0 0 10px rgba(239, 68, 68, .95); -webkit-text-stroke: .5px #7f1d1d; }
 .tf-boing.love { color: #ffe4e6; text-shadow: 0 2px 0 #be123c, 0 0 10px rgba(244, 63, 94, .9); -webkit-text-stroke: .4px #881337; }
 
+/* v157: eliminate expensive multi-layer backdrop-filter blur on touch/Android WebView (prevents progressive GPU lag & thermal slowdown) */
+@media (hover: none) and (pointer: coarse) {
+  .tabbar, .pchip, .minib, .qb, .card, input, .mega-ic, .site-about, .pcard-sheet.v39 .pc-x {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .tabbar { background: linear-gradient(180deg, #1d1450fa, #0d0829fc) !important; }
+  .pchip, .minib, .qb { background: linear-gradient(160deg, rgba(46,35,96,.92), rgba(22,16,52,.94)) !important; }
+  .card { background: linear-gradient(160deg, rgba(35,26,76,.94), rgba(18,13,44,.96)) !important; }
+}
+
 
 
 

@@ -97,14 +97,28 @@ export function has(ev) { return !!find(ev); }
 export function active() { return on() && !!PACK[lang === 'hi' ? 'hi' : lang]; }
 
 const url = (L, e, i) => `voice/${L}/${e}_${i + 1}.mp3`;
+// v157: LRU cap prevents unbounded decoded PCM AudioBuffer RAM growth on budget phones (24 hot clips kept instant)
+const MAX_BUFS = 24;
+function bufPut(u, b) {
+  if (bufs.has(u)) bufs.delete(u);
+  bufs.set(u, b);
+  while (bufs.size > MAX_BUFS) {
+    const oldest = bufs.keys().next().value;
+    bufs.delete(oldest);
+  }
+}
 function load(u) {
-  if (bufs.has(u)) return Promise.resolve(bufs.get(u));
+  if (bufs.has(u)) {
+    const hit = bufs.get(u);
+    bufs.delete(u); bufs.set(u, hit);
+    return Promise.resolve(hit);
+  }
   if (loading.has(u)) return loading.get(u);
   const ctx = audioCtx();
   if (!ctx) return Promise.resolve(null);
   const p = fetch(u).then(r => r.ok ? r.arrayBuffer() : null)
     .then(a => a && new Promise((res, rej) => ctx.decodeAudioData(a, res, rej)))
-    .then(b => { if (b) bufs.set(u, b); loading.delete(u); return b || null; })
+    .then(b => { if (b) bufPut(u, b); loading.delete(u); return b || null; })
     .catch(() => { loading.delete(u); return null; });
   loading.set(u, p);
   return p;

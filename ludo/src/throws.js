@@ -24,6 +24,7 @@ const THROW_VOICE = {
   whiteflag: 'voice/emoji/sad.mp3',
 };
 const _tvBuf = new Map();
+const MAX_TV_BUF = 12;
 function playThrowVoice(item, delayMs = 0) {
   const path = THROW_VOICE[item];
   if (!path || !settings.sfxOn) return;
@@ -35,6 +36,9 @@ function playThrowVoice(item, delayMs = 0) {
     if (!p) {
       p = fetch(path + '?v=138').then(r => (r.ok ? r.arrayBuffer() : null)).then(ab => (ab ? ctx.decodeAudioData(ab) : null)).catch(() => null);
       _tvBuf.set(path, p);
+      while (_tvBuf.size > MAX_TV_BUF) _tvBuf.delete(_tvBuf.keys().next().value);
+    } else {
+      _tvBuf.delete(path); _tvBuf.set(path, p);
     }
     p.then(buf => {
       if (!buf || !settings.sfxOn) return;

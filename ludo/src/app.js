@@ -11,13 +11,13 @@ import { VoiceHost, VoiceClient } from './voice.js?v=130';
 import { cloud } from './cloud.js?v=154';
 import { ads, appInfo, appUpdate, billing, push, appNav, nativeAuth, googleOneTap, CLIENT_RX, keepAwake } from './native.js?v=130';
 import { normalizeAi, speak, canSpeak, setVoiceLang } from './ai.js?v=130';
-import * as FV from './funvoice.js?v=141';
+import * as FV from './funvoice.js?v=157';
 import { CONFIG } from './config.js?v=130';
 import { COUNTRIES, TOP_COUNTRIES, flag as ccFlag, countryName, guessCountry } from './countries.js?v=130';
 import { LANGS, getLang, setLang, savedLang, tr } from './i18n.js?v=147';
 import { fillAbout } from './about.js?v=130';
 import { probe, Door } from './match.js?v=130';
-import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=146';
+import { playThrow, THROW_GROUPS, throwIcon } from './throws.js?v=157';
 import { KIND_TABS, preview, setFrame, setDice, cleanSkins } from './closet.js?v=130';
 import { cleanChat, wasCleaned, QUICK, CHAT_GAP, CHAT_BURST } from './chat.js?v=130';
 import { WatchRoom, forWatchers, CHEERS, CHEER_EMOJI, cheerText, cheerTake, WATCH_QUICK, cleanName, WATCH_MAX } from './watch.js?v=130';
@@ -1200,12 +1200,13 @@ function confetti() {
   }));
   const t0 = performance.now();
   const step = now => {
+    if (!cv.isConnected || document.hidden || now - t0 >= 4500) { cv.remove(); return; }
     g.clearRect(0, 0, cv.width, cv.height);
     for (const p of ps) {
       p.x += p.vx + Math.sin((now + p.r * 1000) / 400) * dpr; p.y += p.vy; p.r += p.vr;
       g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2))); g.restore();
     }
-    if (now - t0 < 4500) requestAnimationFrame(step); else cv.remove();
+    requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }
@@ -2341,17 +2342,24 @@ function startKoTicker() {
   if (_koTickT) return;
   _koTickT = setInterval(() => {
     if (document.hidden) return;   // v145: pause DOM + RPC polling while tab/app is backgrounded
-    const nowMs = Date.now() + _srvOffset;
-    $$(':is(#ov-tournaments, #pf-tr-list) [data-cd]').forEach(el => {
-      const target = +el.dataset.cd;
-      if (!target) return;
-      const left = target - nowMs;
-      el.textContent = fmtClock(left);
-      el.classList.toggle('urgent', left > 0 && left < 60000);
-    });
-    const hitDue = ALL_TR.some(t => t.status === 'open' && t.starts_at && new Date(t.starts_at).getTime() <= nowMs);
-    if (hitDue && Date.now() - _koSyncExpAt > 15000) { _koSyncExpAt = Date.now(); syncTourneyDot(true); }
-    koLobbyTick();
+    const trOpen = !$('#ov-tournaments')?.classList.contains('hidden');
+    const pfOpen = !$('#ov-profile')?.classList.contains('hidden');
+    if (trOpen || pfOpen) {
+      const nowMs = Date.now() + _srvOffset;
+      $$(':is(#ov-tournaments, #pf-tr-list) [data-cd]').forEach(el => {
+        const target = +el.dataset.cd;
+        if (!target) return;
+        const left = target - nowMs;
+        el.textContent = fmtClock(left);
+        el.classList.toggle('urgent', left > 0 && left < 60000);
+      });
+    }
+    if (ALL_TR.length) {
+      const nowMs = Date.now() + _srvOffset;
+      const hitDue = ALL_TR.some(t => t.status === 'open' && t.starts_at && new Date(t.starts_at).getTime() <= nowMs);
+      if (hitDue && Date.now() - _koSyncExpAt > 15000) { _koSyncExpAt = Date.now(); syncTourneyDot(true); }
+    }
+    if (curScreen === 'lobby' || curScreen === 'game' || (typeof _koCur !== 'undefined' && _koCur)) koLobbyTick();
     renderKoFloat();
   }, 1000);
 }
@@ -3015,7 +3023,8 @@ function cloudProfile(p) {
 }
 function cloudUI() {
   const on = C.on();
-  $('#qbar').classList.toggle('hidden', !on);
+  // v157: keep all 5 footer tabs visible on frame 1 whenever cloud is configured (zero late pop-in)
+  $('#qbar').classList.toggle('hidden', !cloud.enabled);
   $$('#scr-home .cloud-only, #scr-online .cloud-only').forEach(e => e.classList.toggle('hidden', !on));
   renderLiveCount();
   $('#btn-invite').classList.toggle('hidden', !on || !(S && S.code));
@@ -3051,6 +3060,7 @@ function timeAgo(t) {
   return bn(Math.floor(s / 86400)) + ' দিন আগে';
 }
 function openNotes() {
+  if (!C.on()) { netbar('সার্ভারের সাথে যুক্ত হচ্ছে…', false, 2000); return; }
   const list = $('#note-list');
   list.innerHTML = cloud.notes.length ? cloud.notes.map(n => `<li class="nk-${esc(n.kind)}">
       <b>${esc(aT(n, 'title'))}</b>${n.body ? `<span>${esc(aT(n, 'body'))}</span>` : ''}<small>${timeAgo(n.created_at)}</small>
@@ -3806,7 +3816,7 @@ function answerChallenge(n, yes) {
 let friendsMode = null; // null, or a room code to invite friends to
 let chalPicking = false;  // v40: the friends sheet opened from the online page to pick who to challenge
 async function openFriends(inviteRoom = null, pick = false) {
-  if (!C.on()) return;
+  if (!C.on()) { netbar('সার্ভারের সাথে যুক্ত হচ্ছে…', false, 2000); return; }
   friendsMode = inviteRoom; chalPicking = pick && !inviteRoom;
   $('#fr-title').textContent = inviteRoom ? `বন্ধুকে রুম ${inviteRoom}-এ ডাকো` : chalPicking ? '⚔️ কাকে চ্যালেঞ্জ করবে?' : 'বন্ধুরা';
   $('#fr-add-row').classList.toggle('hidden', !!inviteRoom);
@@ -4176,9 +4186,9 @@ function openPromo(list) {
   overlay('promo', true);
   const wrap = $('#ov-promo .promo-wrap'); wrap.style.animation = 'none'; void wrap.offsetWidth; wrap.style.animation = '';
   clearInterval(promoTick);
-  promoTick = setInterval(() => $$('#promo-track .pr-timer').forEach(t => { t.textContent = '⏳ ' + promoLeft(t.dataset.end); }), 1000);
+  promoTick = setInterval(() => { if (!document.hidden) $$('#promo-track .pr-timer').forEach(t => { t.textContent = '⏳ ' + promoLeft(t.dataset.end); }); }, 1000);
   clearInterval(promoAuto);
-  if (list.length > 1) promoAuto = setInterval(() => promoGo((promoIdx + 1) % promoItems.length), 6500);
+  if (list.length > 1) promoAuto = setInterval(() => { if (!document.hidden) promoGo((promoIdx + 1) % promoItems.length); }, 6500);
 }
 function promoGo(i, instant) {
   promoIdx = Math.max(0, Math.min(promoItems.length - 1, i));
@@ -5048,7 +5058,7 @@ function boot() {
   renderProfile();
   playGamesCheck().catch(() => {});
   game.init();
-  setInterval(() => { try { game.unstick(); } catch {} }, 1000);
+  setInterval(() => { if (!document.hidden && curScreen === 'game') try { game.unstick(); } catch {} }, 1000);
   wire();
   refreshResume();
   hideSplash();
