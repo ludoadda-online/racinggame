@@ -3,4 +3,50 @@ Allow: /
 Disallow: /admin/
 Disallow: /join/
 
+# Explicitly allow Tier-1 AI Search & Answer Engine crawlers
+User-agent: GPTBot
+Allow: /
+Disallow: /admin/
+Disallow: /join/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin/
+Disallow: /join/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin/
+Disallow: /join/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin/
+Disallow: /join/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin/
+Disallow: /join/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin/
+Disallow: /join/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /admin/
+Disallow: /join/
+
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /admin/
+Disallow: /join/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin/
+Disallow: /join/
+
 Sitemap: https://ludoadda.online/sitemap.xml
