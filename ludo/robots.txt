@@ -49,4 +49,10 @@ Allow: /
 Disallow: /admin/
 Disallow: /join/
 
+User-agent: Mediapartners-Google
+Allow: /
+
+User-agent: AdsBot-Google
+Allow: /
+
 Sitemap: https://ludoadda.online/sitemap.xml
